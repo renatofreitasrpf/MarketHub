@@ -25,10 +25,22 @@ npm install
 npm run dev
 ```
 
-To validate the frontend, run `npm test`, `npm run lint`, and `npm run build` from `apps/web`.
+In another terminal, start the API:
+
+```powershell
+cd apps/api
+composer install
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path database/database.sqlite)) { New-Item -ItemType File database/database.sqlite | Out-Null }
+php artisan key:generate
+php artisan migrate
+php artisan serve
+```
+
+To validate, run `npm test`, `npm run lint`, and `npm run build` from `apps/web`; run `php artisan test` from `apps/api`.
 
 ## Status
 
-Project foundations are defined. The catalog prototype is underway; the Laravel API has not been started yet.
+Project foundations and initial catalog/API prototypes are underway. The backend currently uses SQLite locally; the MySQL/Docker environment is still to be configured.
 
 [Leia em português](README.md).
