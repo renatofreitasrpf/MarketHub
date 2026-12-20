@@ -41,6 +41,6 @@ To validate, run `npm test`, `npm run lint`, and `npm run build` from `apps/web`
 
 ## Status
 
-Project foundations, the storefront prototype, and the first public catalog API endpoints are available. Inventory is being developed with transactional movements; administrative endpoints await employee authentication and permissions. The backend currently uses SQLite locally; MySQL/Docker is not configured yet.
+Project foundations, the public catalog, and initial customer authentication with employee permissions are available. Inventory is being developed with transactional movements; administrative endpoints will be added in a separate, permission-protected milestone. The backend currently uses SQLite locally; MySQL/Docker is not configured yet.
 
 [Leia em português](README.md).

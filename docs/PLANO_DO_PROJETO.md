@@ -23,6 +23,8 @@ O projeto deve demonstrar desenvolvimento de software assistido por IA com entre
 
 As permissões devem ser aplicadas no servidor, não apenas escondidas na interface. O desenho deve permitir atribuir mais de uma permissão a um funcionário sem espalhar verificações de cargo por toda a aplicação.
 
+Contas de cliente podem ser criadas pelo cadastro público, sem receber permissões de funcionário. Papéis são compostos por permissões, podem ser atribuídos por loja e só podem ser concedidos por alguém autorizado; a criação do primeiro administrador é feita pelo console local, sem credenciais padrão no repositório.
+
 ## Principais áreas funcionais
 
 1. **Catálogo:** produtos, categorias, descrição, imagem, preço e disponibilidade.

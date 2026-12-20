@@ -43,4 +43,4 @@ Para validar, execute `npm test`, `npm run lint` e `npm run build` em `apps/web`
 
 ## Status
 
-A fundação, o protótipo do catálogo web e os primeiros endpoints públicos do catálogo estão disponíveis. O estoque está sendo desenvolvido com movimentações transacionais; endpoints administrativos aguardam autenticação e permissões de funcionários. O backend usa SQLite localmente; MySQL/Docker ainda não está configurado.
+A fundação, o catálogo público e a autenticação inicial com permissões de funcionários estão disponíveis. O estoque está sendo desenvolvido com movimentações transacionais; endpoints administrativos serão adicionados em uma etapa separada e protegidos por permissões. O backend usa SQLite localmente; MySQL/Docker ainda não está configurado.
