@@ -41,6 +41,6 @@ To validate, run `npm test`, `npm run lint`, and `npm run build` from `apps/web`
 
 ## Status
 
-Project foundations and initial catalog/API prototypes are underway. The backend currently uses SQLite locally; the MySQL/Docker environment is still to be configured.
+Project foundations, the storefront prototype, and the first public catalog API endpoints are available. The backend currently uses SQLite locally; the MySQL/Docker environment is still to be configured.
 
 [Leia em português](README.md).
