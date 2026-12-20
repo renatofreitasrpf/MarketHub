@@ -1,0 +1,355 @@
+import { useCallback, useState } from 'react'
+import {
+  ArrowRight,
+  Clock3,
+  MapPin,
+  Search,
+  ShoppingBasket,
+  ShoppingCart,
+  Store,
+  Truck,
+} from 'lucide-react'
+import { CartDrawer } from './features/cart/CartDrawer'
+import { ProductCard } from './features/catalog/ProductCard'
+import { products } from './features/catalog/products'
+
+const categories = ['Todos', ...new Set(products.map((product) => product.category))]
+
+function App() {
+  const [query, setQuery] = useState('')
+  const [activeCategory, setActiveCategory] = useState('Todos')
+  const [cart, setCart] = useState<Record<string, number>>({})
+  const [isCartOpen, setIsCartOpen] = useState(false)
+
+  const normalizedQuery = query.trim().toLocaleLowerCase('pt-BR')
+  const visibleProducts = products.filter((product) => {
+    const matchesCategory =
+      activeCategory === 'Todos' || product.category === activeCategory
+    const matchesQuery =
+      normalizedQuery.length === 0 ||
+      `${product.name} ${product.category}`
+        .toLocaleLowerCase('pt-BR')
+        .includes(normalizedQuery)
+
+    return matchesCategory && matchesQuery
+  })
+
+  const cartEntries = products.flatMap((product) => {
+    const quantity = cart[product.id] ?? 0
+    return quantity > 0 ? [{ product, quantity }] : []
+  })
+  const cartItemCount = cartEntries.reduce(
+    (count, entry) => count + entry.quantity,
+    0,
+  )
+  const cartTotal = cartEntries.reduce(
+    (total, entry) => total + entry.product.price * entry.quantity,
+    0,
+  )
+
+  const addToCart = (productId: string) => {
+    setCart((currentCart) => ({
+      ...currentCart,
+      [productId]: (currentCart[productId] ?? 0) + 1,
+    }))
+  }
+
+  const changeQuantity = (productId: string, change: number) => {
+    setCart((currentCart) => {
+      const nextQuantity = (currentCart[productId] ?? 0) + change
+      const nextCart = { ...currentCart }
+
+      if (nextQuantity <= 0) {
+        delete nextCart[productId]
+      } else {
+        nextCart[productId] = nextQuantity
+      }
+
+      return nextCart
+    })
+  }
+  const closeCart = useCallback(() => setIsCartOpen(false), [])
+
+  return (
+    <div className="min-h-screen bg-[#f7f8f3] text-[#18362b]">
+      <div className="bg-[#1c4434] px-4 py-2 text-center text-xs font-medium text-white sm:text-sm">
+        <span>Entrega grátis em compras acima de R$ 150</span>
+        <span className="mx-3 hidden text-white/40 sm:inline">|</span>
+        <span className="hidden sm:inline">Fresquinho e pertinho de você</span>
+      </div>
+
+      <header className="border-b border-[#e7ebe4] bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-4 sm:px-6 lg:flex-nowrap lg:px-8">
+          <a
+            className="flex shrink-0 items-center gap-3"
+            href="#inicio"
+            aria-label="MarketHub, página inicial"
+          >
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-[#e6f0e7] text-[#1c543c]">
+              <ShoppingBasket aria-hidden="true" size={23} strokeWidth={2.2} />
+            </span>
+            <span>
+              <span className="block text-xl font-bold tracking-tight">
+                Market<span className="text-[#4d8c5f]">Hub</span>
+              </span>
+              <span className="block text-[10px] font-semibold tracking-[0.16em] text-[#78877c]">
+                MERCADO DO SEU BAIRRO
+              </span>
+            </span>
+          </a>
+
+          <div className="hidden shrink-0 items-center gap-2 rounded-xl border border-[#e7ebe4] px-3 py-2.5 lg:flex">
+            <MapPin aria-hidden="true" className="text-[#4d8c5f]" size={18} />
+            <span>
+              <span className="block text-[10px] font-medium text-[#78877c]">
+                Entregar em
+              </span>
+              <span className="block text-sm font-semibold">Seu endereço</span>
+            </span>
+          </div>
+
+          <label className="relative order-3 w-full lg:order-none lg:mx-2 lg:flex-1">
+            <span className="sr-only">Buscar produtos</span>
+            <Search
+              aria-hidden="true"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#819087]"
+              size={19}
+            />
+            <input
+              className="w-full rounded-xl border border-[#e7ebe4] bg-[#f8faf7] py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-[#8b978f] focus:border-[#70a77a] focus:bg-white focus:ring-4 focus:ring-[#70a77a]/10"
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="O que você está procurando?"
+              type="search"
+              value={query}
+            />
+          </label>
+
+          <button
+            aria-label={`Abrir carrinho. ${cartItemCount} ${cartItemCount === 1 ? 'produto' : 'produtos'}`}
+            className="relative ml-auto flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#1c4434] text-white transition hover:bg-[#285c45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4d8c5f]"
+            onClick={() => setIsCartOpen(true)}
+            type="button"
+          >
+            <ShoppingCart aria-hidden="true" size={20} />
+            {cartItemCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-[#f4b740] text-[10px] font-bold text-[#18362b]"
+              >
+                {cartItemCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </header>
+
+      <nav
+        aria-label="Categorias de produtos"
+        className="overflow-x-auto border-b border-[#e7ebe4] bg-white"
+      >
+        <div className="mx-auto flex max-w-7xl items-center gap-7 whitespace-nowrap px-4 py-3 text-sm font-medium text-[#68796e] sm:px-6 lg:px-8">
+          <a className="text-[#285c45]" href="#produtos">
+            Comprar
+          </a>
+          <a className="transition hover:text-[#285c45]" href="#beneficios">
+            Como funciona
+          </a>
+          <span className="hidden text-[#d3dbd3] sm:inline">|</span>
+          <span className="hidden items-center gap-2 text-[#78877c] sm:inline-flex">
+            <Clock3 aria-hidden="true" size={16} />
+            Hoje, das 7h às 22h
+          </span>
+        </div>
+      </nav>
+
+      <main
+        className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 sm:pt-8 lg:px-8"
+        id="inicio"
+      >
+        <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#1c4434] px-6 py-10 text-white sm:px-10 sm:py-14 lg:px-14 lg:py-16">
+          <div
+            aria-hidden="true"
+            className="absolute -right-20 -top-28 -z-10 size-96 rounded-full bg-[#76a86f]/20 blur-2xl"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -bottom-48 right-1/4 -z-10 size-96 rounded-full bg-[#d5a649]/15 blur-3xl"
+          />
+          <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-[#d8ead8]">
+                <span className="size-1.5 rounded-full bg-[#b8d68d]" />
+                Seu mercado, mais perto
+              </span>
+              <h1 className="mt-5 max-w-xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+                Fresquinho na sua casa. Simples assim.
+              </h1>
+              <p className="mt-5 max-w-lg text-base leading-7 text-white/75 sm:text-lg">
+                Produtos selecionados para a sua rotina, com a praticidade de
+                comprar do seu jeito.
+              </p>
+              <a
+                className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#f3c76a] px-5 py-3 text-sm font-semibold text-[#263d2c] transition hover:bg-[#f8d789] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                href="#produtos"
+              >
+                Explorar produtos
+                <ArrowRight aria-hidden="true" size={17} />
+              </a>
+              <p className="mt-5 text-xs text-white/60">
+                Entrega ou retirada. Você escolhe.
+              </p>
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="relative mx-auto hidden h-64 w-full max-w-md items-center justify-center sm:flex"
+            >
+              <div className="absolute size-56 rounded-full border border-white/10 bg-white/[0.04]" />
+              <div className="absolute right-8 top-5 flex size-24 rotate-6 items-center justify-center rounded-[2rem] bg-[#f4c968] text-5xl shadow-xl shadow-black/10">
+                🍊
+              </div>
+              <div className="absolute bottom-7 left-7 flex size-28 -rotate-6 items-center justify-center rounded-[2.25rem] bg-[#d5e6ca] text-6xl shadow-xl shadow-black/10">
+                🥑
+              </div>
+              <div className="absolute bottom-4 right-10 flex size-24 rotate-3 items-center justify-center rounded-[2rem] bg-[#e8a4a0] text-5xl shadow-xl shadow-black/10">
+                🍓
+              </div>
+              <div className="relative z-10 flex size-36 -translate-y-2 items-center justify-center rounded-[2.75rem] bg-[#f7f8f3] text-7xl shadow-2xl shadow-black/20">
+                🥬
+              </div>
+              <div className="absolute left-0 top-6 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#285c45] shadow-lg">
+                Fresquinho todo dia
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
+          aria-label="Benefícios MarketHub"
+          className="my-8 grid gap-3 sm:grid-cols-3"
+          id="beneficios"
+        >
+          <div className="flex items-center gap-3 rounded-2xl border border-[#e7ebe4] bg-white p-4">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#edf4eb] text-[#4d8c5f]">
+              <Truck aria-hidden="true" size={20} />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold">Receba em casa</span>
+              <span className="mt-0.5 block text-xs text-[#78877c]">
+                Escolha o melhor horário
+              </span>
+            </span>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border border-[#e7ebe4] bg-white p-4">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#fbf2df] text-[#b48225]">
+              <Store aria-hidden="true" size={20} />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold">
+                Retire na loja
+              </span>
+              <span className="mt-0.5 block text-xs text-[#78877c]">
+                Seu pedido pronto para buscar
+              </span>
+            </span>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border border-[#e7ebe4] bg-white p-4">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#f8eae8] text-[#bb6e62]">
+              <Clock3 aria-hidden="true" size={20} />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold">
+                No seu tempo
+              </span>
+              <span className="mt-0.5 block text-xs text-[#78877c]">
+                Compre quando quiser
+              </span>
+            </span>
+          </div>
+        </section>
+
+        <section className="pt-5" id="produtos">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#4d8c5f]">
+                Escolhas fresquinhas
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+                Um pouco do que você ama
+              </h2>
+              <p className="mt-2 text-sm text-[#78877c]">
+                Qualidade para a sua mesa, todos os dias.
+              </p>
+            </div>
+            <span className="text-sm text-[#78877c]">
+              {visibleProducts.length}{' '}
+              {visibleProducts.length === 1 ? 'produto' : 'produtos'}
+            </span>
+          </div>
+
+          <div
+            aria-label="Filtrar por categoria"
+            className="mt-6 flex gap-2 overflow-x-auto pb-2"
+            role="group"
+          >
+            {categories.map((category) => (
+              <button
+                aria-pressed={activeCategory === category}
+                className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4d8c5f] ${
+                  activeCategory === category
+                    ? 'bg-[#1c4434] text-white'
+                    : 'border border-[#e0e7df] bg-white text-[#617267] hover:border-[#9bbca0] hover:text-[#285c45]'
+                }`}
+                key={category}
+                onClick={() => setActiveCategory(category)}
+                type="button"
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+
+          {visibleProducts.length > 0 ? (
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+              {visibleProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  onAdd={addToCart}
+                  product={product}
+                  quantity={cart[product.id] ?? 0}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-5 rounded-2xl border border-dashed border-[#cbd8cc] bg-white px-6 py-12 text-center">
+              <p className="font-semibold">Não encontramos esse produto.</p>
+              <p className="mt-2 text-sm text-[#78877c]">
+                Tente outro nome ou escolha uma categoria diferente.
+              </p>
+            </div>
+          )}
+        </section>
+      </main>
+
+      <footer className="border-t border-[#e2e8e1] bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-[#78877c] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <span className="font-semibold text-[#285c45]">MarketHub</span>
+          <span>Um mercado mais perto da sua rotina.</span>
+        </div>
+      </footer>
+
+      {isCartOpen && (
+        <CartDrawer
+          entries={cartEntries}
+          itemCount={cartItemCount}
+          onAdd={addToCart}
+          onChangeQuantity={changeQuantity}
+          onClose={closeCart}
+          total={cartTotal}
+        />
+      )}
+    </div>
+  )
+}
+
+export default App
