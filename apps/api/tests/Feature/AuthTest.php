@@ -1,0 +1,230 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\Store;
+use App\Models\User;
+use Database\Seeders\AccessControlSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class AuthTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_customer_can_register_and_authenticate_without_receiving_staff_access(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $expectedExpiry = now()->addDays(30)->toISOString();
+
+        $response = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Ada Customer',
+            'email' => 'ADA@example.com',
+            'password' => 'StrongCustomerPassword2026',
+            'password_confirmation' => 'StrongCustomerPassword2026',
+            'device_name' => 'storefront',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('token_type', 'Bearer')
+            ->assertJsonPath('user.email', 'ada@example.com')
+            ->assertJsonPath('user.roles', [])
+            ->assertJsonPath('user.permissions', []);
+
+        $this->assertSame($expectedExpiry, $response->json('expires_at'));
+        $this->assertArrayNotHasKey('password', $response->json('user'));
+        $this->assertDatabaseHas('users', ['email' => 'ada@example.com']);
+
+        $token = $response->json('access_token');
+
+        $this->withToken($token)
+            ->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('data.email', 'ada@example.com');
+    }
+
+    public function test_public_registration_rejects_role_and_permission_assignment(): void
+    {
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'Admin Impersonator',
+            'email' => 'customer@example.com',
+            'password' => 'StrongCustomerPassword2026',
+            'password_confirmation' => 'StrongCustomerPassword2026',
+            'roles' => ['administrator'],
+            'permissions' => ['staff.administer'],
+        ])->assertUnprocessable();
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_login_normalizes_email_and_returns_a_generic_error_for_invalid_credentials(): void
+    {
+        User::factory()->create([
+            'email' => 'ada@example.com',
+            'password' => 'StrongCustomerPassword2026',
+        ]);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'ADA@EXAMPLE.COM',
+            'password' => 'StrongCustomerPassword2026',
+            'device_name' => 'browser',
+        ])->assertOk()
+            ->assertJsonPath('token_type', 'Bearer')
+            ->assertJsonPath('user.email', 'ada@example.com');
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'missing@example.com',
+            'password' => 'wrong-password',
+        ])->assertUnauthorized()
+            ->assertExactJson(['message' => 'The provided credentials are incorrect.']);
+    }
+
+    public function test_login_is_rate_limited_by_email_and_ip(): void
+    {
+        foreach (range(1, 5) as $attempt) {
+            $email = $attempt % 2 === 0
+                ? ' ATTEMPTS@EXAMPLE.COM '
+                : 'attempts@example.com';
+
+            $this->postJson('/api/v1/auth/login', [
+                'email' => $email,
+                'password' => 'wrong-password',
+            ])->assertUnauthorized();
+        }
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'attempts@example.com',
+            'password' => 'wrong-password',
+        ])->assertTooManyRequests();
+    }
+
+    public function test_registration_is_rate_limited_by_ip(): void
+    {
+        foreach (range(1, 3) as $attempt) {
+            $this->postJson('/api/v1/auth/register', [
+                'name' => 'Customer '.$attempt,
+                'email' => 'customer'.$attempt.'@example.com',
+                'password' => 'StrongCustomerPassword2026',
+                'password_confirmation' => 'StrongCustomerPassword2026',
+            ])->assertCreated();
+        }
+
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'Customer Four',
+            'email' => 'customer4@example.com',
+            'password' => 'StrongCustomerPassword2026',
+            'password_confirmation' => 'StrongCustomerPassword2026',
+        ])->assertTooManyRequests();
+    }
+
+    public function test_logout_revokes_only_the_current_personal_access_token(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('browser')->plainTextToken;
+        $user->createToken('second-device');
+
+        $this->withToken($token)
+            ->postJson('/api/v1/auth/logout')
+            ->assertNoContent();
+
+        $this->assertDatabaseCount('personal_access_tokens', 1);
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($token)
+            ->getJson('/api/v1/auth/me')
+            ->assertUnauthorized();
+    }
+
+    public function test_permissions_are_inherited_from_roles_and_scoped_to_store(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+
+        $firstStore = Store::create(['name' => 'Central', 'slug' => 'central']);
+        $secondStore = Store::create(['name' => 'North', 'slug' => 'north']);
+        $user = User::factory()->create();
+        $stockkeeper = Role::query()->where('slug', 'stockkeeper')->firstOrFail();
+
+        $user->roles()->attach($stockkeeper->id, ['store_id' => $firstStore->id]);
+        $directPermission = Permission::query()->where('name', 'reports.view')->firstOrFail();
+        $user->permissions()->attach($directPermission->id, ['store_id' => $secondStore->id]);
+
+        $this->assertTrue($user->hasPermissionTo('inventory.manage', $firstStore));
+        $this->assertFalse($user->hasPermissionTo('inventory.manage', $secondStore));
+        $this->assertTrue($user->hasPermissionTo('reports.view', $secondStore));
+        $this->assertFalse($user->hasPermissionTo('reports.view', $firstStore));
+        $this->assertFalse(Gate::forUser($user)->allows('inventory.manage'));
+    }
+
+    public function test_access_control_seeder_is_idempotent(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $this->seed(AccessControlSeeder::class);
+
+        $this->assertDatabaseCount('roles', 4);
+        $this->assertDatabaseCount('permissions', 9);
+    }
+
+    public function test_store_manager_can_assign_lesser_roles_but_not_administrator(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+
+        $store = Store::create(['name' => 'Central', 'slug' => 'central']);
+        $otherStore = Store::create(['name' => 'North', 'slug' => 'north']);
+        $manager = User::factory()->create();
+        $managerRole = Role::query()->where('slug', 'manager')->firstOrFail();
+        $manager->roles()->attach($managerRole->id, ['store_id' => $store->id]);
+        $employee = User::factory()->create();
+
+        $this->withToken($manager->createToken('manager')->plainTextToken)
+            ->putJson("/api/v1/stores/{$store->slug}/employees/{$employee->id}/roles", [
+                'roles' => ['stockkeeper'],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.roles.0.slug', 'stockkeeper')
+            ->assertJsonFragment([
+                'name' => 'inventory.manage',
+                'store_id' => $store->id,
+            ]);
+
+        $this->assertTrue($employee->fresh()->hasRole('stockkeeper', $store));
+        $this->assertFalse($employee->fresh()->hasRole('stockkeeper', $otherStore));
+
+        $this->withToken($manager->createToken('manager-second')->plainTextToken)
+            ->putJson("/api/v1/stores/{$store->slug}/employees/{$employee->id}/roles", [
+                'roles' => ['administrator'],
+            ])
+            ->assertForbidden();
+
+        $this->withToken($manager->createToken('manager-third')->plainTextToken)
+            ->putJson("/api/v1/stores/{$otherStore->slug}/employees/{$employee->id}/roles", [
+                'roles' => ['attendant'],
+            ])
+            ->assertForbidden();
+
+        $this->assertTrue($employee->fresh()->hasRole('stockkeeper', $store));
+        $this->assertFalse($employee->fresh()->hasRole('administrator', $store));
+    }
+
+    public function test_bootstrap_command_creates_an_admin_without_committing_credentials(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+
+        $this->artisan('markethub:admin:create')
+            ->expectsQuestion('Full name', 'Ada Administrator')
+            ->expectsQuestion('Email address', 'ADMIN@example.com')
+            ->expectsQuestion('Password (minimum 12 characters)', 'StrongAdminPassword2026')
+            ->expectsQuestion('Confirm password', 'StrongAdminPassword2026')
+            ->assertSuccessful();
+
+        $administrator = User::query()->where('email', 'admin@example.com')->firstOrFail();
+
+        $this->assertTrue(Hash::check('StrongAdminPassword2026', $administrator->password));
+        $this->assertTrue($administrator->hasRole('administrator'));
+        $this->assertTrue($administrator->hasPermissionTo('staff.administer'));
+        $this->assertTrue(Gate::forUser($administrator)->allows('staff.administer'));
+    }
+}
