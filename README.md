@@ -43,4 +43,4 @@ Para validar, execute `npm test`, `npm run lint` e `npm run build` em `apps/web`
 
 ## Status
 
-A fundação e os protótipos iniciais do catálogo e da API estão em andamento. O backend usa SQLite localmente; o ambiente MySQL/Docker ainda será configurado.
+A fundação, o protótipo do catálogo web e os primeiros endpoints públicos do catálogo estão disponíveis. O backend usa SQLite localmente; o ambiente MySQL/Docker ainda será configurado.
