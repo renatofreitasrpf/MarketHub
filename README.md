@@ -19,6 +19,16 @@ A primeira versão atenderá uma loja, mas o domínio será preparado para supor
 
 Consulte [docs/PLANO_DO_PROJETO.md](docs/PLANO_DO_PROJETO.md) para ver o escopo do produto, os princípios de arquitetura, as etapas e as metas de qualidade.
 
+## Desenvolvimento local
+
+```powershell
+cd apps/web
+npm install
+npm run dev
+```
+
+Para validar o frontend, execute `npm test`, `npm run lint` e `npm run build` dentro de `apps/web`.
+
 ## Status
 
-A direção do produto e o escopo inicial estão definidos. A implementação ainda não começou.
+A fundação do projeto está definida. O protótipo do catálogo está em andamento; a API Laravel ainda será iniciada.

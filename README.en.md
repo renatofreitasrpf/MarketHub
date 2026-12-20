@@ -17,8 +17,18 @@ The first release targets one store while keeping the domain ready to support mo
 
 See [docs/PLANO_DO_PROJETO.md](docs/PLANO_DO_PROJETO.md) for product scope, architecture principles, milestones, and quality goals.
 
+## Local development
+
+```powershell
+cd apps/web
+npm install
+npm run dev
+```
+
+To validate the frontend, run `npm test`, `npm run lint`, and `npm run build` from `apps/web`.
+
 ## Status
 
-Product direction and initial scope are defined. Implementation has not started yet.
+Project foundations are defined. The catalog prototype is underway; the Laravel API has not been started yet.
 
 [Leia em português](README.md).
