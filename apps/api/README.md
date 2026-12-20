@@ -29,6 +29,8 @@ Run the API test suite with `php artisan test`. The current development setup us
 
 The product listing accepts `search`, `category` (category slug), and `per_page` (1–50, default 12). For local sample data, run `php artisan migrate --seed` from `apps/api`; it creates the `mercado-central` store and an example catalog. Prices are returned as decimal strings to preserve cents.
 
+Inventory balances are tracked per store offer. The transaction-safe movement service supports receipts, sales, adjustments, waste, and returns with three-decimal quantities and an append-only audit history. Manual adjustments and waste require a recorded user and reason. Inventory write endpoints are intentionally not exposed until employee authentication and permissions are implemented.
+
 ## Português
 
 API Laravel do MarketHub. A loja React fica separada em `apps/web`.
@@ -57,3 +59,5 @@ Execute os testes com `php artisan test`. O ambiente local atual usa SQLite; MyS
 - `GET /api/v1/stores/{store}/products/{product}` retorna um produto ativo oferecido pela loja.
 
 A listagem aceita `search`, `category` (slug da categoria) e `per_page` (1 a 50, padrão 12). Para criar dados de exemplo, execute `php artisan migrate --seed` em `apps/api`; o comando cria a loja `mercado-central` e um catálogo de exemplo. Os preços são retornados como strings decimais para preservar os centavos.
+
+O saldo de estoque é controlado por oferta da loja. O serviço transacional de movimentações suporta recebimentos, vendas, ajustes, perdas e devoluções, com quantidades de três casas decimais e histórico somente de acréscimo. Ajustes e perdas manuais exigem usuário responsável e justificativa. Endpoints de escrita do estoque só serão expostos após a implementação da autenticação e das permissões de funcionários.
