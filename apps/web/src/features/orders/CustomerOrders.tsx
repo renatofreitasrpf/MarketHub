@@ -1,6 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, LogOut, PackageCheck, RefreshCw, Truck } from 'lucide-react'
-import { formatCurrency } from '../../lib/currency'
+import {
+  currencyLabel,
+  dateLabel,
+  quantityLabel,
+  statusLabel,
+} from './orderFormatting'
 import {
   requestJson,
   type CustomerOrder,
@@ -15,37 +20,6 @@ type CustomerOrdersProps = {
 type CustomerSession = {
   name: string
   token: string
-}
-
-const orderStatusLabels: Record<string, string> = {
-  cancelled: 'Cancelado',
-  completed: 'Concluído',
-  confirmed: 'Confirmado',
-  preparing: 'Em preparação',
-  ready: 'Pronto',
-}
-
-function currencyLabel(value: string): string {
-  const amount = Number(value)
-  return Number.isFinite(amount) ? formatCurrency(amount) : '—'
-}
-
-function quantityLabel(value: string): string {
-  const amount = Number(value)
-  return Number.isFinite(amount)
-    ? new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(amount)
-    : value
-}
-
-function dateLabel(value: string): string {
-  const date = new Date(value)
-  return Number.isNaN(date.valueOf())
-    ? value
-    : date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-}
-
-function statusLabel(status: string): string {
-  return orderStatusLabels[status] ?? status
 }
 
 export function CustomerOrders({ onBack }: CustomerOrdersProps) {

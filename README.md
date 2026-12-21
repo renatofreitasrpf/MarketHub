@@ -50,4 +50,4 @@ A vitrine e o painel da loja usam a URL configurada em `VITE_API_BASE_URL`. Clie
 
 ## Status
 
-A vitrine usa o catálogo da API; o checkout online simulado e a consulta de histórico e andamento dos pedidos estão disponíveis, junto ao painel operacional da loja. O backend inclui gestão de catálogo e ofertas por permissão, autenticação e estoque transacional. O backend usa SQLite localmente; MySQL/Docker ainda não está configurado.
+A vitrine usa o catálogo da API; o checkout online simulado, o histórico de pedidos do cliente e a fila operacional da loja estão disponíveis. Funcionários podem filtrar pedidos por status, consultar itens e histórico, e solicitar transições permitidas pela API; o dashboard de pedidos funciona separadamente dos relatórios. O backend mantém autorização e transições como fonte de verdade. O backend usa SQLite localmente; MySQL/Docker ainda não está configurado.
