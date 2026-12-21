@@ -72,6 +72,20 @@ final readonly class Money
         return $this->minorUnits < $amount->minorUnits;
     }
 
+    public function isZero(): bool
+    {
+        return $this->minorUnits === 0;
+    }
+
+    public function minus(self $amount): self
+    {
+        if ($this->isLessThan($amount)) {
+            throw new InvalidArgumentException('Money amounts cannot be negative.');
+        }
+
+        return new self($this->minorUnits - $amount->minorUnits);
+    }
+
     public function signedDifference(self $amount): string
     {
         $difference = $this->minorUnits - $amount->minorUnits;
