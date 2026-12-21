@@ -9,6 +9,7 @@ use App\Http\Controllers\CatalogCategoryController;
 use App\Http\Controllers\CatalogProductController;
 use App\Http\Controllers\EmployeeRoleController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\OperationalReportController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PosSaleController;
 use App\Http\Controllers\StoreCatalogOfferController;
@@ -118,6 +119,16 @@ Route::prefix('v1/stores/{store:slug}/inventory')
         Route::patch('/{storeProduct}/threshold', [InventoryController::class, 'updateThreshold'])
             ->middleware('store.permission:inventory.manage')
             ->name('threshold.update');
+    });
+
+Route::prefix('v1/stores/{store:slug}/reports')
+    ->middleware(['auth:sanctum', 'store.permission:reports.view'])
+    ->name('v1.stores.reports.')
+    ->group(function (): void {
+        Route::get('/sales', [OperationalReportController::class, 'sales'])->name('sales');
+        Route::get('/top-products', [OperationalReportController::class, 'topProducts'])
+            ->name('top-products');
+        Route::get('/inventory', [OperationalReportController::class, 'inventory'])->name('inventory');
     });
 
 Route::prefix('v1/stores/{store:slug}')->group(function () {
