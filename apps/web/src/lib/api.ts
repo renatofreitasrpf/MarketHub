@@ -91,6 +91,19 @@ export interface LoginResponse {
   }
 }
 
+export interface OrderResponse {
+  data: {
+    delivery_fee: string
+    fulfillment_method: 'delivery' | 'pickup'
+    id: number
+    payment_method: string
+    payment_status: string
+    status: string
+    subtotal: string
+    total: string
+  }
+}
+
 export interface CatalogCategory {
   id: number
   name: string

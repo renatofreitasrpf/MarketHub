@@ -1,0 +1,408 @@
+import { useState, type FormEvent } from 'react'
+import { ArrowLeft, CheckCircle2, ShoppingBag, Truck } from 'lucide-react'
+import { formatCurrency } from '../../lib/currency'
+import {
+  defaultStoreSlug,
+  requestJson,
+  type LoginResponse,
+  type OrderResponse,
+} from '../../lib/api'
+import type { CartEntry } from '../catalog/products'
+
+type OnlineCheckoutProps = {
+  entries: CartEntry[]
+  onComplete: () => void
+  onBack: () => void
+  onContinueShopping: () => void
+}
+
+type AuthMode = 'login' | 'register'
+type FulfillmentMethod = 'delivery' | 'pickup'
+
+export function OnlineCheckout({
+  entries,
+  onComplete,
+  onBack,
+  onContinueShopping,
+}: OnlineCheckoutProps) {
+  const [authMode, setAuthMode] = useState<AuthMode>('login')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [passwordConfirmation, setPasswordConfirmation] = useState('')
+  const [token, setToken] = useState('')
+  const [customerName, setCustomerName] = useState('')
+  const [fulfillmentMethod, setFulfillmentMethod] =
+    useState<FulfillmentMethod>('pickup')
+  const [deliveryAddress, setDeliveryAddress] = useState('')
+  const [order, setOrder] = useState<OrderResponse['data'] | null>(null)
+  const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const handleAuthentication = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setError('')
+    setIsSubmitting(true)
+
+    try {
+      const result = await requestJson<LoginResponse>(
+        authMode === 'register' ? '/auth/register' : '/auth/login',
+        {
+          method: 'POST',
+          body: {
+            email,
+            password,
+            device_name: 'markethub-web-storefront',
+            ...(authMode === 'register'
+              ? { name, password_confirmation: passwordConfirmation }
+              : {}),
+          },
+        },
+      )
+      setToken(result.access_token)
+      setCustomerName(result.user.name)
+      setPassword('')
+      setPasswordConfirmation('')
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível autenticar sua conta.',
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handlePlaceOrder = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setError('')
+    setIsSubmitting(true)
+
+    try {
+      const result = await requestJson<OrderResponse>(
+        `/stores/${encodeURIComponent(defaultStoreSlug)}/orders`,
+        {
+          method: 'POST',
+          token,
+          body: {
+            fulfillment_method: fulfillmentMethod,
+            ...(fulfillmentMethod === 'delivery'
+              ? { delivery_address: deliveryAddress.trim() }
+              : {}),
+            items: entries.map(({ product, quantity }) => ({
+              product_id: Number(product.id),
+              quantity: String(quantity),
+            })),
+          },
+        },
+      )
+      setOrder(result.data)
+      onComplete()
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível finalizar seu pedido.',
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f7f8f3] text-[#18362b]">
+      <header className="border-b border-[#e7ebe4] bg-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+          <div>
+            <p className="text-xl font-bold tracking-tight">
+              Market<span className="text-[#4d8c5f]">Hub</span>
+            </p>
+            <p className="text-[10px] font-semibold tracking-[0.16em] text-[#78877c]">
+              FINALIZAR COMPRA
+            </p>
+          </div>
+          <button
+            className="inline-flex items-center gap-2 rounded-xl border border-[#e7ebe4] px-3 py-2 text-sm font-semibold text-[#52655a] transition hover:bg-[#f7f8f3]"
+            onClick={onBack}
+            type="button"
+          >
+            <ArrowLeft aria-hidden="true" size={16} />
+            Voltar à sacola
+          </button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+        {order ? (
+          <section className="mx-auto max-w-xl rounded-3xl border border-[#e7ebe4] bg-white p-6 text-center shadow-sm sm:p-9">
+            <span className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#e8f3e7] text-[#36804c]">
+              <CheckCircle2 aria-hidden="true" size={34} />
+            </span>
+            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#4d8c5f]">
+              Pedido confirmado
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+              Obrigado, {customerName}!
+            </h1>
+            <p className="mt-3 text-sm text-[#78877c]">
+              Pedido #{order.id} · {order.fulfillment_method === 'delivery' ? 'Entrega' : 'Retirada'}
+            </p>
+            <p className="mt-6 text-sm text-[#68796e]">Total confirmado pela loja</p>
+            <p className="mt-1 text-3xl font-bold text-[#1c4434]">
+              {formatCurrency(Number(order.total))}
+            </p>
+            <p className="mt-4 rounded-xl bg-[#f7f8f3] px-4 py-3 text-sm text-[#68796e]">
+              Pagamento simulado aprovado. Este ambiente não realiza cobranças reais.
+            </p>
+            <button
+              className="mt-6 w-full rounded-xl bg-[#1c4434] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#285c45]"
+              onClick={onContinueShopping}
+              type="button"
+            >
+              Continuar comprando
+            </button>
+          </section>
+        ) : (
+          <>
+            <div className="mb-7">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#4d8c5f]">
+                Sua compra
+              </p>
+              <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+                {token ? 'Entrega ou retirada' : 'Acesse sua conta'}
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-[#78877c]">
+                {token
+                  ? `Olá, ${customerName}. Escolha como deseja receber seu pedido.`
+                  : 'Entre ou crie uma conta para confirmar seu pedido com segurança.'}
+              </p>
+            </div>
+
+            {error && (
+              <p
+                className="mb-6 rounded-xl border border-[#e8b8b2] bg-[#fff4f2] px-4 py-3 text-sm text-[#8b3d34]"
+                role="alert"
+              >
+                {error}
+              </p>
+            )}
+
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+              <section className="rounded-3xl border border-[#e7ebe4] bg-white p-6 shadow-sm sm:p-8">
+                {!token ? (
+                  <>
+                    <div className="mb-6 flex rounded-xl bg-[#f4f6f2] p-1">
+                      <button
+                        aria-pressed={authMode === 'login'}
+                        className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
+                          authMode === 'login'
+                            ? 'bg-white text-[#1c4434] shadow-sm'
+                            : 'text-[#78877c]'
+                        }`}
+                        onClick={() => {
+                          setAuthMode('login')
+                          setError('')
+                        }}
+                        type="button"
+                      >
+                        Entrar
+                      </button>
+                      <button
+                        aria-pressed={authMode === 'register'}
+                        className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
+                          authMode === 'register'
+                            ? 'bg-white text-[#1c4434] shadow-sm'
+                            : 'text-[#78877c]'
+                        }`}
+                        onClick={() => {
+                          setAuthMode('register')
+                          setError('')
+                        }}
+                        type="button"
+                      >
+                        Criar conta
+                      </button>
+                    </div>
+                    <form
+                      className="space-y-4"
+                      onSubmit={(event) => void handleAuthentication(event)}
+                    >
+                      {authMode === 'register' && (
+                        <label className="block text-sm font-medium text-[#52655a]">
+                          Nome completo
+                          <input
+                            autoComplete="name"
+                            className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
+                            maxLength={120}
+                            onChange={(event) => setName(event.target.value)}
+                            required
+                            value={name}
+                          />
+                        </label>
+                      )}
+                      <label className="block text-sm font-medium text-[#52655a]">
+                        E-mail
+                        <input
+                          autoFocus
+                          autoComplete="email"
+                          className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
+                          onChange={(event) => setEmail(event.target.value)}
+                          required
+                          type="email"
+                          value={email}
+                        />
+                      </label>
+                      <label className="block text-sm font-medium text-[#52655a]">
+                        Senha
+                        <input
+                          autoComplete={
+                            authMode === 'register' ? 'new-password' : 'current-password'
+                          }
+                          className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
+                          minLength={authMode === 'register' ? 12 : undefined}
+                          onChange={(event) => setPassword(event.target.value)}
+                          required
+                          type="password"
+                          value={password}
+                        />
+                      </label>
+                      {authMode === 'register' && (
+                        <p className="mt-1 text-xs text-[#87938a]">
+                          Use pelo menos 12 caracteres.
+                        </p>
+                      )}
+                      {authMode === 'register' && (
+                        <label className="block text-sm font-medium text-[#52655a]">
+                          Confirme a senha
+                          <input
+                            autoComplete="new-password"
+                            className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
+                            minLength={12}
+                            onChange={(event) => setPasswordConfirmation(event.target.value)}
+                            required
+                            type="password"
+                            value={passwordConfirmation}
+                          />
+                        </label>
+                      )}
+                      <button
+                        className="w-full rounded-xl bg-[#1c4434] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#285c45] disabled:cursor-not-allowed disabled:opacity-60"
+                        disabled={isSubmitting}
+                        type="submit"
+                      >
+                        {isSubmitting
+                          ? 'Conectando…'
+                          : authMode === 'register'
+                            ? 'Criar conta e continuar'
+                            : 'Entrar e continuar'}
+                      </button>
+                    </form>
+                    <p className="mt-5 text-xs leading-5 text-[#87938a]">
+                      A sessão fica somente na memória desta etapa. A conta de cliente não recebe permissões de funcionário.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h2 className="text-lg font-semibold">Como deseja receber?</h2>
+                    <form
+                      className="mt-5 space-y-5"
+                      onSubmit={(event) => void handlePlaceOrder(event)}
+                    >
+                      <fieldset className="space-y-3">
+                        <legend className="sr-only">Forma de recebimento</legend>
+                        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#e1e9e0] p-4 transition has-[:checked]:border-[#70a77a] has-[:checked]:bg-[#f5faf4]">
+                          <input
+                            checked={fulfillmentMethod === 'pickup'}
+                            className="mt-1 accent-[#285c45]"
+                            name="fulfillment"
+                            onChange={() => setFulfillmentMethod('pickup')}
+                            type="radio"
+                          />
+                          <span>
+                            <span className="flex items-center gap-2 text-sm font-semibold">
+                              <ShoppingBag aria-hidden="true" size={16} />
+                              Retirar na loja
+                            </span>
+                            <span className="mt-1 block text-xs text-[#78877c]">
+                              Sem taxa de entrega.
+                            </span>
+                          </span>
+                        </label>
+                        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#e1e9e0] p-4 transition has-[:checked]:border-[#70a77a] has-[:checked]:bg-[#f5faf4]">
+                          <input
+                            checked={fulfillmentMethod === 'delivery'}
+                            className="mt-1 accent-[#285c45]"
+                            name="fulfillment"
+                            onChange={() => setFulfillmentMethod('delivery')}
+                            type="radio"
+                          />
+                          <span>
+                            <span className="flex items-center gap-2 text-sm font-semibold">
+                              <Truck aria-hidden="true" size={16} />
+                              Receber em casa
+                            </span>
+                            <span className="mt-1 block text-xs text-[#78877c]">
+                              Informe o endereço para entrega.
+                            </span>
+                          </span>
+                        </label>
+                      </fieldset>
+                      {fulfillmentMethod === 'delivery' && (
+                        <label className="block text-sm font-medium text-[#52655a]">
+                          Endereço de entrega
+                          <textarea
+                            autoComplete="street-address"
+                            className="mt-1.5 min-h-24 w-full resize-y rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
+                            maxLength={1000}
+                            minLength={10}
+                            onChange={(event) => setDeliveryAddress(event.target.value)}
+                            required
+                            value={deliveryAddress}
+                          />
+                        </label>
+                      )}
+                      <p className="rounded-xl bg-[#f7f8f3] px-4 py-3 text-xs leading-5 text-[#68796e]">
+                        A API valida o estoque e calcula os preços e o total final. O pagamento deste MVP é simulado.
+                      </p>
+                      <button
+                        className="w-full rounded-xl bg-[#1c4434] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#285c45] disabled:cursor-not-allowed disabled:opacity-60"
+                        disabled={isSubmitting || entries.length === 0}
+                        type="submit"
+                      >
+                        {isSubmitting ? 'Confirmando pedido…' : 'Confirmar pedido'}
+                      </button>
+                    </form>
+                  </>
+                )}
+              </section>
+
+              <aside className="h-fit rounded-3xl border border-[#e7ebe4] bg-white p-5 shadow-sm">
+                <h2 className="font-semibold">Itens da sacola</h2>
+                <ul className="mt-4 divide-y divide-[#eef1eb]">
+                  {entries.map(({ product, quantity }) => (
+                    <li
+                      className="flex justify-between gap-3 py-3 text-sm"
+                      key={product.id}
+                    >
+                      <span className="text-[#52655a]">
+                        {product.name}
+                        <span className="ml-1 text-[#87938a]">× {quantity}</span>
+                      </span>
+                      <span className="shrink-0 font-medium">
+                        {formatCurrency(product.price * quantity)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-4 border-t border-[#eef1eb] pt-4 text-xs leading-5 text-[#87938a]">
+                  Valores exibidos são estimativas. O servidor confirma preço, disponibilidade e total ao registrar o pedido.
+                </p>
+              </aside>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  )
+}

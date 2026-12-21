@@ -1,0 +1,203 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { CartEntry } from '../catalog/products'
+import { OnlineCheckout } from './OnlineCheckout'
+
+const entries: CartEntry[] = [
+  {
+    product: {
+      backgroundColor: '#f2f1df',
+      category: 'Frutas e verduras',
+      emoji: '🍌',
+      id: '7',
+      imageUrl: null,
+      name: 'Banana prata',
+      price: 6.99,
+      unit: '1 kg',
+    },
+    quantity: 2,
+  },
+]
+
+function installCheckoutMock(failOrder = false) {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input))
+    if (url.pathname.endsWith('/auth/login') || url.pathname.endsWith('/auth/register')) {
+      return {
+        json: async () => ({
+          access_token: 'customer-token',
+          expires_at: null,
+          user: { email: 'customer@example.test', id: 12, name: 'Cliente Teste' },
+        }),
+        ok: true,
+        status: url.pathname.endsWith('/auth/register') ? 201 : 200,
+      } as Response
+    }
+
+    if (url.pathname.endsWith('/orders')) {
+      const requestBody = JSON.parse(String(init?.body)) as {
+        fulfillment_method?: 'delivery' | 'pickup'
+      }
+      return {
+        json: async () =>
+          failOrder
+            ? { message: 'There is not enough stock to complete this order.' }
+            : {
+                data: {
+                  delivery_fee: '0.00',
+                  fulfillment_method: requestBody.fulfillment_method ?? 'pickup',
+                  id: 42,
+                  payment_method: 'simulated',
+                  payment_status: 'paid',
+                  status: 'confirmed',
+                  subtotal: '13.98',
+                  total: '13.98',
+                },
+              },
+        ok: !failOrder,
+        status: failOrder ? 409 : 201,
+      } as Response
+    }
+
+    throw new Error(`Unexpected request: ${url} (${init?.method ?? 'GET'})`)
+  })
+
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+async function login(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText('E-mail'), 'customer@example.test')
+  await user.type(screen.getByLabelText('Senha'), 'customer-password')
+  await user.click(screen.getByRole('button', { name: 'Entrar e continuar' }))
+  await screen.findByRole('heading', { name: 'Entrega ou retirada' })
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('online checkout', () => {
+  it('submits product IDs and quantities without client-supplied prices', async () => {
+    const user = userEvent.setup()
+    const onComplete = vi.fn()
+    const fetchMock = installCheckoutMock()
+    render(
+      <OnlineCheckout
+        entries={entries}
+        onBack={vi.fn()}
+        onComplete={onComplete}
+        onContinueShopping={vi.fn()}
+      />,
+    )
+
+    await login(user)
+    await user.click(screen.getByRole('button', { name: 'Confirmar pedido' }))
+
+    expect(await screen.findByRole('heading', { name: /Obrigado, Cliente Teste/ })).toBeVisible()
+    expect(onComplete).toHaveBeenCalledOnce()
+
+    const [orderUrl, orderInit] = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/stores/mercado-central/orders'),
+    ) ?? []
+    expect(orderUrl).toBeDefined()
+    expect(orderInit?.method).toBe('POST')
+    expect(new Headers(orderInit?.headers).get('Authorization')).toBe(
+      'Bearer customer-token',
+    )
+    const body = JSON.parse(String(orderInit?.body)) as Record<string, unknown>
+    expect(body).toEqual({
+      fulfillment_method: 'pickup',
+      items: [{ product_id: 7, quantity: '2' }],
+    })
+    expect(body).not.toHaveProperty('price')
+    expect(body).not.toHaveProperty('total')
+  })
+
+  it('registers a customer and sends the delivery address', async () => {
+    const user = userEvent.setup()
+    const fetchMock = installCheckoutMock()
+    render(
+      <OnlineCheckout
+        entries={entries}
+        onBack={vi.fn()}
+        onComplete={vi.fn()}
+        onContinueShopping={vi.fn()}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }))
+    await user.type(screen.getByLabelText('Nome completo'), 'Cliente Teste')
+    await user.type(screen.getByLabelText('E-mail'), 'customer@example.test')
+    await user.type(screen.getByLabelText('Senha'), 'StrongCustomerPassword2026')
+    await user.type(
+      screen.getByLabelText('Confirme a senha'),
+      'StrongCustomerPassword2026',
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Criar conta e continuar' }),
+    )
+    await screen.findByRole('heading', { name: 'Entrega ou retirada' })
+
+    await user.click(
+      screen.getByRole('radio', { name: /Receber em casa/ }),
+    )
+    await user.type(
+      screen.getByLabelText('Endereço de entrega'),
+      'Rua das Flores, 123, Centro',
+    )
+    await user.click(screen.getByRole('button', { name: 'Confirmar pedido' }))
+
+    expect(await screen.findByRole('heading', { name: /Obrigado, Cliente Teste/ })).toBeVisible()
+    const registration = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/auth/register'),
+    )
+    const registrationBody = JSON.parse(String(registration?.[1]?.body)) as Record<
+      string,
+      unknown
+    >
+    expect(registrationBody.password_confirmation).toBe(
+      'StrongCustomerPassword2026',
+    )
+    expect(registrationBody).not.toHaveProperty('roles')
+
+    const order = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/stores/mercado-central/orders'),
+    )
+    const orderBody = JSON.parse(String(order?.[1]?.body)) as Record<
+      string,
+      unknown
+    >
+    expect(orderBody).toMatchObject({
+      delivery_address: 'Rua das Flores, 123, Centro',
+      fulfillment_method: 'delivery',
+    })
+    expect(screen.getByText(/Entrega/)).toBeVisible()
+  })
+
+  it('keeps the checkout open and reports stock conflicts from the API', async () => {
+    const user = userEvent.setup()
+    const onComplete = vi.fn()
+    installCheckoutMock(true)
+    render(
+      <OnlineCheckout
+        entries={entries}
+        onBack={vi.fn()}
+        onComplete={onComplete}
+        onContinueShopping={vi.fn()}
+      />,
+    )
+
+    await login(user)
+    await user.click(screen.getByRole('button', { name: 'Confirmar pedido' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'There is not enough stock to complete this order.',
+    )
+    expect(onComplete).not.toHaveBeenCalled()
+    expect(
+      screen.getByRole('heading', { name: 'Entrega ou retirada' }),
+    ).toBeVisible()
+  })
+})
