@@ -2,18 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ActivityAction;
 use App\Http\Resources\UserResource;
 use App\Models\Role;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class EmployeeRoleController extends Controller
 {
-    public function update(Request $request, Store $store, User $employee): UserResource
-    {
+    public function update(
+        Request $request,
+        Store $store,
+        User $employee,
+        ActivityLogService $activity,
+    ): UserResource {
         abort_unless($store->is_active, 404);
 
         $actor = $request->user();
@@ -44,7 +50,16 @@ class EmployeeRoleController extends Controller
             }
         }
 
-        DB::transaction(function () use ($employee, $roles, $store): void {
+        DB::transaction(function () use ($employee, $roles, $store, $actor, $activity): void {
+            User::query()->whereKey($employee->id)->lockForUpdate()->firstOrFail();
+            $previousRoles = DB::table('role_user')
+                ->join('roles', 'roles.id', '=', 'role_user.role_id')
+                ->where('role_user.user_id', $employee->id)
+                ->where('role_user.store_id', $store->id)
+                ->orderBy('roles.slug')
+                ->pluck('roles.slug')
+                ->all();
+            $newRoles = $roles->pluck('slug')->sort()->values()->all();
             $timestamp = now();
 
             DB::table('role_user')
@@ -61,6 +76,17 @@ class EmployeeRoleController extends Controller
                         'created_at' => $timestamp,
                         'updated_at' => $timestamp,
                     ])->all(),
+                );
+            }
+
+            if ($previousRoles !== $newRoles) {
+                $activity->record(
+                    $store,
+                    $actor,
+                    ActivityAction::EmployeeRolesUpdated,
+                    'employee',
+                    $employee->id,
+                    ['previous_roles' => $previousRoles, 'new_roles' => $newRoles],
                 );
             }
         });

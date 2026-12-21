@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ActivityAction;
 use App\Enums\InventoryMovementType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
@@ -16,7 +17,10 @@ use InvalidArgumentException;
 
 class OrderOperationsService
 {
-    public function __construct(private readonly InventoryService $inventory) {}
+    public function __construct(
+        private readonly InventoryService $inventory,
+        private readonly ActivityLogService $activity,
+    ) {}
 
     public function transition(
         Store $store,
@@ -74,6 +78,17 @@ class OrderOperationsService
                 'to_status' => $targetStatus,
                 'note' => filled($note) ? trim($note) : null,
             ]);
+            $this->activity->record(
+                $store,
+                $actor,
+                ActivityAction::OrderStatusUpdated,
+                'order',
+                $order->id,
+                [
+                    'from_status' => $fromStatus->value,
+                    'to_status' => $targetStatus->value,
+                ],
+            );
 
             return $order->load(['items', 'statusHistories.actor']);
         });

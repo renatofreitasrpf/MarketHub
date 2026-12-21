@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ActivityAction;
 use App\Enums\CashRegisterMovementType;
 use App\Enums\PaymentMethod;
 use App\Exceptions\CashRegisterShiftAlreadyClosedException;
@@ -20,6 +21,8 @@ use InvalidArgumentException;
 
 class CashRegisterShiftService
 {
+    public function __construct(private readonly ActivityLogService $activity) {}
+
     public function current(Store $store, User $cashier): ?CashRegisterShift
     {
         return CashRegisterShift::query()
@@ -47,12 +50,22 @@ class CashRegisterShiftService
                 throw new CashRegisterShiftAlreadyOpenException('This cashier already has an open shift at this store.');
             }
 
-            return CashRegisterShift::create([
+            $shift = CashRegisterShift::create([
                 'store_id' => $store->id,
                 'cashier_id' => $cashier->id,
                 'opening_cash' => $openingAmount->toDecimal(),
                 'opened_at' => now(),
             ]);
+            $this->activity->record(
+                $store,
+                $cashier,
+                ActivityAction::CashRegisterShiftOpened,
+                'cash_register_shift',
+                $shift->id,
+                ['opening_cash' => $shift->opening_cash],
+            );
+
+            return $shift;
         });
     }
 
@@ -73,6 +86,18 @@ class CashRegisterShiftService
             $shift->cash_difference = $closingAmount->signedDifference($expectedCash);
             $shift->closed_at = now();
             $shift->save();
+            $this->activity->record(
+                $store,
+                $cashier,
+                ActivityAction::CashRegisterShiftClosed,
+                'cash_register_shift',
+                $shift->id,
+                [
+                    'closing_cash' => $shift->closing_cash,
+                    'expected_cash' => $shift->expected_cash,
+                    'cash_difference' => $shift->cash_difference,
+                ],
+            );
 
             return $shift;
         });
@@ -119,14 +144,27 @@ class CashRegisterShiftService
                 throw new InsufficientDrawerCashException('Cash out cannot exceed the expected drawer balance.');
             }
 
-            return CashRegisterMovement::create([
+            $movement = CashRegisterMovement::create([
                 'cash_register_shift_id' => $shift->id,
                 'actor_id' => $cashier->id,
                 'type' => $type,
                 'amount' => $movementAmount->toDecimal(),
                 'reason' => $reason,
                 'reference' => $reference === '' ? null : $reference,
-            ])->load('actor');
+            ]);
+            $this->activity->record(
+                $store,
+                $cashier,
+                ActivityAction::CashRegisterMovementRecorded,
+                'cash_register_movement',
+                $movement->id,
+                [
+                    'type' => $type->value,
+                    'amount' => $movement->amount,
+                ],
+            );
+
+            return $movement->load('actor');
         });
     }
 

@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ActivityAction;
 use App\Http\Resources\StoreProductOfferResource;
 use App\Models\Store;
 use App\Models\StoreProduct;
+use App\Models\User;
+use App\Services\ActivityLogService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -46,8 +50,11 @@ class StoreCatalogOfferController extends Controller
         return StoreProductOfferResource::collection($offers);
     }
 
-    public function store(Request $request, Store $store): JsonResponse
-    {
+    public function store(
+        Request $request,
+        Store $store,
+        ActivityLogService $activity,
+    ): JsonResponse {
         $validated = $request->validate([
             'store_id' => ['prohibited'],
             'name' => ['prohibited'],
@@ -64,7 +71,25 @@ class StoreCatalogOfferController extends Controller
         ]);
 
         $validated['is_active'] = $validated['is_active'] ?? true;
-        $offer = $store->storeProducts()->create($validated);
+        $offer = DB::transaction(function () use ($store, $validated, $request, $activity): StoreProduct {
+            $offer = $store->storeProducts()->create($validated);
+            $actor = $request->user();
+            abort_unless($actor instanceof User, Response::HTTP_UNAUTHORIZED);
+            $activity->record(
+                $store,
+                $actor,
+                ActivityAction::CatalogOfferCreated,
+                'store_product',
+                $offer->id,
+                [
+                    'product_id' => $offer->product_id,
+                    'price' => $offer->price,
+                    'is_active' => $offer->is_active,
+                ],
+            );
+
+            return $offer;
+        });
 
         return StoreProductOfferResource::make($offer->load('product.category'))
             ->response()
@@ -75,6 +100,7 @@ class StoreCatalogOfferController extends Controller
         Request $request,
         Store $store,
         StoreProduct $offer,
+        ActivityLogService $activity,
     ): StoreProductOfferResource {
         $this->ensureOfferBelongsToStore($store, $offer);
 
@@ -99,7 +125,36 @@ class StoreCatalogOfferController extends Controller
             ]);
         }
 
-        $offer->update($validated);
+        DB::transaction(function () use ($offer, $validated, $request, $store, $activity): void {
+            $previous = [];
+            foreach (array_keys($validated) as $attribute) {
+                $previous[$attribute] = $offer->getAttribute($attribute);
+            }
+
+            $offer->update($validated);
+            $offer->refresh();
+
+            $changes = [];
+            foreach (array_keys($validated) as $attribute) {
+                $current = $offer->getAttribute($attribute);
+                if ($previous[$attribute] !== $current) {
+                    $changes[$attribute] = ['from' => $previous[$attribute], 'to' => $current];
+                }
+            }
+
+            if ($changes !== []) {
+                $actor = $request->user();
+                abort_unless($actor instanceof User, Response::HTTP_UNAUTHORIZED);
+                $activity->record(
+                    $store,
+                    $actor,
+                    ActivityAction::CatalogOfferUpdated,
+                    'store_product',
+                    $offer->id,
+                    ['changes' => $changes],
+                );
+            }
+        });
 
         return new StoreProductOfferResource($offer->refresh()->load('product.category'));
     }
