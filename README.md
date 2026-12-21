@@ -4,6 +4,8 @@
 
 MarketHub é uma plataforma híbrida para supermercados, com compras online e vendas presenciais usando catálogo, estoque e operações compartilhados.
 
+[Acessar demonstração](https://renatofreitasrpf.github.io/MarketHub/).
+
 A primeira versão atenderá uma loja, mas o domínio será preparado para suportar outras. A entrega será incremental: catálogo e estoque primeiro, depois pedidos online, PDV completo e relatórios operacionais.
 
 ## Tecnologias previstas
