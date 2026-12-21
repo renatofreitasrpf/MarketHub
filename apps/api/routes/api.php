@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogCategoryController;
 use App\Http\Controllers\CatalogProductController;
 use App\Http\Controllers\EmployeeRoleController;
+use App\Http\Controllers\InventoryController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,24 @@ Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
 Route::put('/v1/stores/{store:slug}/employees/{employee}/roles', [EmployeeRoleController::class, 'update'])
     ->middleware(['auth:sanctum', 'store.permission:staff.manage'])
     ->name('v1.stores.employees.roles.update');
+
+Route::prefix('v1/stores/{store:slug}/inventory')
+    ->middleware('auth:sanctum')
+    ->name('v1.stores.inventory.')
+    ->group(function (): void {
+        Route::get('/', [InventoryController::class, 'index'])
+            ->middleware('store.permission:inventory.view')
+            ->name('index');
+        Route::get('/movements', [InventoryController::class, 'movements'])
+            ->middleware('store.permission:inventory.view')
+            ->name('movements.index');
+        Route::post('/{storeProduct}/movements', [InventoryController::class, 'recordMovement'])
+            ->middleware('store.permission:inventory.manage')
+            ->name('movements.store');
+        Route::patch('/{storeProduct}/threshold', [InventoryController::class, 'updateThreshold'])
+            ->middleware('store.permission:inventory.manage')
+            ->name('threshold.update');
+    });
 
 Route::prefix('v1/stores/{store:slug}')->group(function () {
     Route::get('/categories', [CatalogCategoryController::class, 'index'])

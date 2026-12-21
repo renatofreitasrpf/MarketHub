@@ -14,6 +14,39 @@ use InvalidArgumentException;
 
 class InventoryService
 {
+    public function setLowStockThreshold(
+        StoreProduct $storeProduct,
+        string $threshold,
+    ): StoreInventory {
+        $quantity = InventoryQuantity::from($threshold);
+
+        if ($quantity->isNegative()) {
+            throw new InvalidArgumentException('Low stock thresholds may not be negative.');
+        }
+
+        return DB::transaction(function () use ($storeProduct, $quantity): StoreInventory {
+            $now = now();
+
+            DB::table('store_inventories')->insertOrIgnore([
+                'store_product_id' => $storeProduct->id,
+                'on_hand' => '0.000',
+                'low_stock_threshold' => '0.000',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $inventory = StoreInventory::query()
+                ->where('store_product_id', $storeProduct->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $inventory->low_stock_threshold = $quantity->toDecimal();
+            $inventory->save();
+
+            return $inventory;
+        });
+    }
+
     public function recordMovement(
         StoreProduct $storeProduct,
         InventoryMovementType $type,
