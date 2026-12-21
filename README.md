@@ -47,4 +47,4 @@ Para validar, execute `npm test`, `npm run lint` e `npm run build` em `apps/web`
 
 ## Status
 
-A fundação, o catálogo público, a autenticação com permissões por loja, o ledger transacional e os endpoints administrativos de estoque estão disponíveis. O backend usa SQLite localmente; MySQL/Docker ainda não está configurado.
+A fundação, o catálogo público, a gestão de catálogo e ofertas por permissão, a autenticação por loja, o ledger transacional e os endpoints administrativos de estoque estão disponíveis. O backend usa SQLite localmente; MySQL/Docker ainda não está configurado.
