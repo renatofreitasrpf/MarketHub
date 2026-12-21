@@ -66,4 +66,17 @@ describe('storefront catalog', () => {
       screen.queryByRole('heading', { name: 'Banana prata' }),
     ).not.toBeInTheDocument()
   })
+
+  it('opens the store dashboard and returns to the storefront', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Abrir painel da loja' }))
+    expect(screen.getByRole('heading', { name: 'Painel da loja' })).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: /Voltar à loja/ }))
+    expect(
+      screen.getByRole('heading', { name: 'Um pouco do que você ama' }),
+    ).toBeVisible()
+  })
 })

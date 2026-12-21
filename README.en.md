@@ -26,6 +26,7 @@ See [docs/PLANO_DO_PROJETO.md](docs/PLANO_DO_PROJETO.md) for product scope, arch
 ```powershell
 cd apps/web
 npm install
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run dev
 ```
 
@@ -42,6 +43,8 @@ php artisan serve
 ```
 
 To validate, run `npm test`, `npm run lint`, and `npm run build` from `apps/web`; run `php artisan test` from `apps/api`.
+
+The store dashboard uses the API URL in `VITE_API_BASE_URL`. For GitHub Pages, configure the repository variables `VITE_API_BASE_URL` and `VITE_STORE_SLUG`; on the API, include the site origin in `FRONTEND_ORIGINS`. Employee tokens are not stored in the browser.
 
 ## Status
 

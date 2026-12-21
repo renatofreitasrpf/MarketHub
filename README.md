@@ -28,6 +28,7 @@ Consulte [docs/PLANO_DO_PROJETO.md](docs/PLANO_DO_PROJETO.md) para ver o escopo 
 ```powershell
 cd apps/web
 npm install
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run dev
 ```
 
@@ -44,6 +45,8 @@ php artisan serve
 ```
 
 Para validar, execute `npm test`, `npm run lint` e `npm run build` em `apps/web`; em `apps/api`, execute `php artisan test`.
+
+O painel da loja usa a URL configurada em `VITE_API_BASE_URL`. Para o GitHub Pages, configure as variáveis de repositório `VITE_API_BASE_URL` e `VITE_STORE_SLUG`; na API, inclua a origem do site em `FRONTEND_ORIGINS`. O token de funcionário não é salvo no navegador.
 
 ## Status
 
