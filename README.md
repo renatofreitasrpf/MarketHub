@@ -4,6 +4,8 @@
 
 MarketHub é uma plataforma híbrida para supermercados, com compras online e vendas presenciais usando catálogo, estoque e operações compartilhados.
 
+A IA é usada como ferramenta de apoio no planejamento, implementação, documentação, revisão e testes. As decisões técnicas, validação e responsabilidade pelo código são do autor.
+
 [Acessar demonstração](https://renatofreitasrpf.github.io/MarketHub/).
 
 A primeira versão atenderá uma loja, mas o domínio será preparado para suportar outras. A entrega será incremental: catálogo e estoque primeiro, depois pedidos online, PDV completo e relatórios operacionais.
@@ -45,4 +47,4 @@ Para validar, execute `npm test`, `npm run lint` e `npm run build` em `apps/web`
 
 ## Status
 
-A fundação, o protótipo do catálogo web e os primeiros endpoints públicos do catálogo estão disponíveis. O backend usa SQLite localmente; o ambiente MySQL/Docker ainda será configurado.
+A fundação, o catálogo público, a autenticação com permissões por loja, o ledger transacional e os endpoints administrativos de estoque estão disponíveis. O backend usa SQLite localmente; MySQL/Docker ainda não está configurado.
