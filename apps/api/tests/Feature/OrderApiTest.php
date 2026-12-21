@@ -178,7 +178,8 @@ class OrderApiTest extends TestCase
             ->getJson('/api/v1/orders')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $order->id);
+            ->assertJsonPath('data.0.id', $order->id)
+            ->assertJsonPath('data.0.status_history.0.to_status', 'confirmed');
     }
 
     public function test_customer_cannot_list_or_view_another_customers_order(): void

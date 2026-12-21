@@ -89,7 +89,7 @@ class OrderController extends Controller
 
         $orders = Order::query()
             ->where('user_id', $request->user()->id)
-            ->with('items')
+            ->with(['items', 'statusHistories.actor'])
             ->latest()
             ->paginate($validated['per_page'] ?? 20);
 
@@ -102,6 +102,6 @@ class OrderController extends Controller
             return response()->json(['message' => 'Not found.'], 404);
         }
 
-        return new OrderResource($order->load('items'));
+        return new OrderResource($order->load(['items', 'statusHistories.actor']));
     }
 }
