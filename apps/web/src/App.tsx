@@ -14,6 +14,7 @@ import { CartDrawer } from './features/cart/CartDrawer'
 import { AdminDashboard } from './features/admin/AdminDashboard'
 import { OnlineCheckout } from './features/checkout/OnlineCheckout'
 import { ProductCard } from './features/catalog/ProductCard'
+import { CustomerOrders } from './features/orders/CustomerOrders'
 import { toProduct, type CartEntry, type Product } from './features/catalog/products'
 import {
   defaultStoreSlug,
@@ -24,7 +25,9 @@ import {
 } from './lib/api'
 
 function App() {
-  const [activeView, setActiveView] = useState<'storefront' | 'admin'>('storefront')
+  const [activeView, setActiveView] = useState<
+    'storefront' | 'admin' | 'orders'
+  >('storefront')
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   const [categories, setCategories] = useState<CatalogCategory[]>([])
@@ -172,6 +175,10 @@ function App() {
     return <AdminDashboard onBack={() => setActiveView('storefront')} />
   }
 
+  if (activeView === 'orders') {
+    return <CustomerOrders onBack={() => setActiveView('storefront')} />
+  }
+
   if (isCheckoutOpen) {
     return (
       <OnlineCheckout
@@ -271,6 +278,15 @@ function App() {
           <a className="transition hover:text-[#285c45]" href="#beneficios">
             Como funciona
           </a>
+          <button
+            aria-label="Consultar meus pedidos"
+            className="inline-flex shrink-0 items-center gap-2 text-sm font-medium text-[#68796e] transition hover:text-[#285c45]"
+            onClick={() => setActiveView('orders')}
+            type="button"
+          >
+            <ShoppingBasket aria-hidden="true" size={16} />
+            Meus pedidos
+          </button>
           <span className="hidden text-[#d3dbd3] sm:inline">|</span>
           <span className="hidden items-center gap-2 text-[#78877c] sm:inline-flex">
             <Clock3 aria-hidden="true" size={16} />

@@ -254,4 +254,23 @@ describe('storefront catalog', () => {
       screen.getByRole('heading', { name: 'Um pouco do que você ama' }),
     ).toBeVisible()
   })
+
+  it('opens order history and returns to the storefront', async () => {
+    const user = userEvent.setup()
+    installCatalogMock()
+    render(<App />)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Consultar meus pedidos' }),
+    )
+    expect(screen.getByRole('heading', { name: 'Meus pedidos' })).toBeVisible()
+    expect(
+      screen.getByRole('heading', { name: 'Entre para ver seus pedidos' }),
+    ).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Voltar à loja' }))
+    expect(
+      screen.getByRole('heading', { name: 'Um pouco do que você ama' }),
+    ).toBeVisible()
+  })
 })
