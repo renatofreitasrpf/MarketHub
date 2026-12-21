@@ -28,6 +28,9 @@ Run the API test suite with `php artisan test`. The current development setup us
 - `GET /api/v1/stores/{store}/categories` lists active categories with products offered by that store.
 - `GET /api/v1/stores/{store}/products` lists active products and their store-specific prices.
 - `GET /api/v1/stores/{store}/products/{product}` returns an active product offered by that store.
+- `GET|POST /api/v1/admin/categories` lists or creates shared categories; `PATCH /api/v1/admin/categories/{category}` updates one. These routes require a global `catalog.manage` grant.
+- `GET|POST /api/v1/admin/products` lists or creates shared product records; `PATCH /api/v1/admin/products/{product}` updates one. These routes require a global `catalog.manage` grant.
+- `GET|POST /api/v1/stores/{store}/catalog/offers` lists or adds products to a store; `PATCH /api/v1/stores/{store}/catalog/offers/{offer}` changes only that store's price or availability. These routes require store-scoped `catalog.manage`.
 - `GET /api/v1/stores/{store}/inventory` lists store-scoped stock balances; requires `inventory.view`.
 - `GET /api/v1/stores/{store}/inventory/movements` lists the append-only movement history; requires `inventory.view`.
 - `POST /api/v1/stores/{store}/inventory/{storeProduct}/movements` records a stock movement; requires `inventory.manage`.
@@ -36,6 +39,8 @@ Run the API test suite with `php artisan test`. The current development setup us
 The product listing accepts `search`, `category` (category slug), and `per_page` (1–50, default 12). For local sample data, run `php artisan migrate --seed` from `apps/api`; it creates the `mercado-central` store and an example catalog. Prices are returned as decimal strings to preserve cents.
 
 The inventory listing accepts `search`, `low_stock`, and `per_page` (1–50, default 20). Movement history accepts `store_product_id`, `type`, and `per_page` (1–50, default 20). Movement requests provide `type`, a signed decimal-string `quantity_delta`, and optional `reference` and `reason`; quantities support up to three decimal places.
+
+Categories and product details are shared across stores and can only be changed with a global catalog grant. Store employees with a store-scoped grant can add an existing product to their store and manage only that offer's positive decimal-string price (up to two decimal places) and availability. Records are deactivated instead of hard-deleted.
 
 Public registration creates customers only; passwords must be at least 12 characters. Login is limited to five attempts per minute per email/IP, registration to three per minute per IP, and issued tokens expire after 30 days. Email verification and password recovery are not implemented yet.
 
@@ -71,6 +76,9 @@ Execute os testes com `php artisan test`. O ambiente local atual usa SQLite; MyS
 - `GET /api/v1/stores/{store}/categories` lista categorias ativas com produtos oferecidos pela loja.
 - `GET /api/v1/stores/{store}/products` lista produtos ativos e seus preços específicos da loja.
 - `GET /api/v1/stores/{store}/products/{product}` retorna um produto ativo oferecido pela loja.
+- `GET|POST /api/v1/admin/categories` lista ou cria categorias compartilhadas; `PATCH /api/v1/admin/categories/{category}` atualiza uma. Essas rotas exigem `catalog.manage` global.
+- `GET|POST /api/v1/admin/products` lista ou cria dados-base compartilhados; `PATCH /api/v1/admin/products/{product}` atualiza um. Essas rotas exigem `catalog.manage` global.
+- `GET|POST /api/v1/stores/{store}/catalog/offers` lista ou adiciona produtos à loja; `PATCH /api/v1/stores/{store}/catalog/offers/{offer}` altera somente o preço ou a disponibilidade daquela oferta. Essas rotas exigem `catalog.manage` na loja.
 - `GET /api/v1/stores/{store}/inventory` lista o saldo de estoque da loja; requer `inventory.view`.
 - `GET /api/v1/stores/{store}/inventory/movements` lista o histórico somente de acréscimo; requer `inventory.view`.
 - `POST /api/v1/stores/{store}/inventory/{storeProduct}/movements` registra uma movimentação; requer `inventory.manage`.
@@ -79,6 +87,8 @@ Execute os testes com `php artisan test`. O ambiente local atual usa SQLite; MyS
 A listagem aceita `search`, `category` (slug da categoria) e `per_page` (1 a 50, padrão 12). Para criar dados de exemplo, execute `php artisan migrate --seed` em `apps/api`; o comando cria a loja `mercado-central` e um catálogo de exemplo. Os preços são retornados como strings decimais para preservar os centavos.
 
 O inventário aceita `search`, `low_stock` e `per_page` (1 a 50, padrão 20). O histórico aceita `store_product_id`, `type` e `per_page` (1 a 50, padrão 20). Para registrar uma movimentação, envie `type`, `quantity_delta` como string decimal com sinal e, opcionalmente, `reference` e `reason`; são aceitas até três casas decimais.
+
+Categorias e dados-base de produtos são compartilhados entre lojas e só podem ser alterados com uma permissão global de catálogo. Funcionários com permissão por loja podem adicionar um produto existente e alterar somente o preço positivo em string decimal (até duas casas) e a disponibilidade daquela oferta. Os registros são desativados em vez de removidos permanentemente.
 
 O cadastro público cria somente contas de clientes; a senha deve ter ao menos 12 caracteres. O login é limitado a cinco tentativas por minuto por email/IP, o cadastro a três por minuto por IP e os tokens expiram após 30 dias. Verificação de email e recuperação de senha ainda não foram implementadas.
 

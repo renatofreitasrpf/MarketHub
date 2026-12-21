@@ -45,6 +45,6 @@ To validate, run `npm test`, `npm run lint`, and `npm run build` from `apps/web`
 
 ## Status
 
-Project foundations, the public catalog, store-scoped authentication and permissions, the transactional inventory ledger, and protected administrative inventory endpoints are available. The backend currently uses SQLite locally; MySQL/Docker is not configured yet.
+Project foundations, the public catalog, permission-controlled catalog and store offers, store-scoped authentication, the transactional inventory ledger, and protected administrative inventory endpoints are available. The backend currently uses SQLite locally; MySQL/Docker is not configured yet.
 
 [Leia em português](README.md).
