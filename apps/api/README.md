@@ -28,14 +28,20 @@ Run the API test suite with `php artisan test`. The current development setup us
 - `GET /api/v1/stores/{store}/categories` lists active categories with products offered by that store.
 - `GET /api/v1/stores/{store}/products` lists active products and their store-specific prices.
 - `GET /api/v1/stores/{store}/products/{product}` returns an active product offered by that store.
+- `GET /api/v1/stores/{store}/inventory` lists store-scoped stock balances; requires `inventory.view`.
+- `GET /api/v1/stores/{store}/inventory/movements` lists the append-only movement history; requires `inventory.view`.
+- `POST /api/v1/stores/{store}/inventory/{storeProduct}/movements` records a stock movement; requires `inventory.manage`.
+- `PATCH /api/v1/stores/{store}/inventory/{storeProduct}/threshold` updates the low-stock threshold; requires `inventory.manage`.
 
 The product listing accepts `search`, `category` (category slug), and `per_page` (1–50, default 12). For local sample data, run `php artisan migrate --seed` from `apps/api`; it creates the `mercado-central` store and an example catalog. Prices are returned as decimal strings to preserve cents.
+
+The inventory listing accepts `search`, `low_stock`, and `per_page` (1–50, default 20). Movement history accepts `store_product_id`, `type`, and `per_page` (1–50, default 20). Movement requests provide `type`, a signed decimal-string `quantity_delta`, and optional `reference` and `reason`; quantities support up to three decimal places.
 
 Public registration creates customers only; passwords must be at least 12 characters. Login is limited to five attempts per minute per email/IP, registration to three per minute per IP, and issued tokens expire after 30 days. Email verification and password recovery are not implemented yet.
 
 The access-control seeder defines `administrator`, `manager`, `stockkeeper`, and `attendant` roles with composable permissions. Role grants can be scoped to a store; callers may only assign roles whose permissions they already hold, and only callers with `staff.administer` can grant the administrator role. To bootstrap the first administrator, run `php artisan db:seed` and then `php artisan markethub:admin:create` in the API directory. The command prompts for credentials and no default administrator password is stored in the repository.
 
-Inventory balances are tracked per store offer. The transaction-safe movement service supports receipts, sales, adjustments, waste, and returns with three-decimal quantities and an append-only audit history. Manual adjustments and waste require a recorded user and reason. Inventory write endpoints are not exposed yet; protected routes will be added in the administrative inventory API milestone.
+Inventory balances are tracked per store offer. The API accepts decimal-string quantities with up to three fractional digits. Receipts and returns increase stock; sales and waste reduce it; adjustments may increase or reduce it. Adjustments and waste require a reason, all API movements record the authenticated employee, and attempts to reduce stock below zero return HTTP 409. Inventory responses and movement history are restricted to the requested store.
 
 ## Português
 
@@ -65,11 +71,17 @@ Execute os testes com `php artisan test`. O ambiente local atual usa SQLite; MyS
 - `GET /api/v1/stores/{store}/categories` lista categorias ativas com produtos oferecidos pela loja.
 - `GET /api/v1/stores/{store}/products` lista produtos ativos e seus preços específicos da loja.
 - `GET /api/v1/stores/{store}/products/{product}` retorna um produto ativo oferecido pela loja.
+- `GET /api/v1/stores/{store}/inventory` lista o saldo de estoque da loja; requer `inventory.view`.
+- `GET /api/v1/stores/{store}/inventory/movements` lista o histórico somente de acréscimo; requer `inventory.view`.
+- `POST /api/v1/stores/{store}/inventory/{storeProduct}/movements` registra uma movimentação; requer `inventory.manage`.
+- `PATCH /api/v1/stores/{store}/inventory/{storeProduct}/threshold` atualiza o limite de estoque baixo; requer `inventory.manage`.
 
 A listagem aceita `search`, `category` (slug da categoria) e `per_page` (1 a 50, padrão 12). Para criar dados de exemplo, execute `php artisan migrate --seed` em `apps/api`; o comando cria a loja `mercado-central` e um catálogo de exemplo. Os preços são retornados como strings decimais para preservar os centavos.
+
+O inventário aceita `search`, `low_stock` e `per_page` (1 a 50, padrão 20). O histórico aceita `store_product_id`, `type` e `per_page` (1 a 50, padrão 20). Para registrar uma movimentação, envie `type`, `quantity_delta` como string decimal com sinal e, opcionalmente, `reference` e `reason`; são aceitas até três casas decimais.
 
 O cadastro público cria somente contas de clientes; a senha deve ter ao menos 12 caracteres. O login é limitado a cinco tentativas por minuto por email/IP, o cadastro a três por minuto por IP e os tokens expiram após 30 dias. Verificação de email e recuperação de senha ainda não foram implementadas.
 
 O seeder de controle de acesso define os papéis `administrator`, `manager`, `stockkeeper` e `attendant` com permissões combináveis. As atribuições podem ser limitadas a uma loja; o solicitante só pode conceder papéis cujas permissões já possui, e somente quem tem `staff.administer` pode conceder o papel de administrador. Para criar o primeiro administrador, execute `php artisan db:seed` e depois `php artisan markethub:admin:create` na pasta da API. O comando solicita as credenciais e nenhuma senha padrão de administrador fica no repositório.
 
-O saldo de estoque é controlado por oferta da loja. O serviço transacional de movimentações suporta recebimentos, vendas, ajustes, perdas e devoluções, com quantidades de três casas decimais e histórico somente de acréscimo. Ajustes e perdas manuais exigem usuário responsável e justificativa. Endpoints de escrita do estoque ainda não foram expostos; rotas protegidas serão adicionadas na etapa da API administrativa de estoque.
+O saldo é controlado por oferta da loja. A API recebe quantidades em strings decimais com até três casas; recebimentos e devoluções aumentam o saldo, vendas e perdas diminuem, e ajustes podem aumentar ou diminuir. Ajustes e perdas exigem justificativa, todas as movimentações feitas pela API registram o funcionário autenticado e tentativas de deixar o estoque negativo retornam HTTP 409. Saldos e histórico são limitados à loja solicitada.
