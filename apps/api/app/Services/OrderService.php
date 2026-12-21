@@ -82,6 +82,12 @@ class OrderService
                 'total' => $subtotal->toDecimal(),
             ]);
 
+            $order->statusHistories()->create([
+                'actor_id' => $customer->id,
+                'from_status' => null,
+                'to_status' => OrderStatus::Confirmed,
+            ]);
+
             foreach ($lines as [$offer, $quantity, $lineTotal]) {
                 $order->items()->create([
                     'store_product_id' => $offer->id,
@@ -103,7 +109,7 @@ class OrderService
                 );
             }
 
-            return $order->load('items');
+            return $order->load(['items', 'statusHistories.actor']);
         });
     }
 }

@@ -22,6 +22,7 @@ class OrderResource extends JsonResource
             'delivery_fee' => $this->delivery_fee,
             'total' => $this->total,
             'items' => OrderItemResource::collection($this->whenLoaded('items')),
+            'status_history' => OrderStatusHistoryResource::collection($this->whenLoaded('statusHistories')),
             'created_at' => $this->created_at,
         ];
     }

@@ -9,6 +9,7 @@ use App\Http\Controllers\EmployeeRoleController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\StoreCatalogOfferController;
+use App\Http\Controllers\StoreOrderOperationsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +43,21 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/v1/orders/{order}', [OrderController::class, 'show'])
         ->name('v1.orders.show');
 });
+
+Route::prefix('v1/stores/{store:slug}/orders')
+    ->middleware('auth:sanctum')
+    ->name('v1.stores.orders.')
+    ->group(function (): void {
+        Route::get('/', [StoreOrderOperationsController::class, 'index'])
+            ->middleware('store.permission:orders.view')
+            ->name('index');
+        Route::get('/{order}', [StoreOrderOperationsController::class, 'show'])
+            ->middleware('store.permission:orders.view')
+            ->name('show');
+        Route::patch('/{order}/status', [StoreOrderOperationsController::class, 'updateStatus'])
+            ->middleware('store.permission:orders.manage')
+            ->name('status.update');
+    });
 
 Route::put('/v1/stores/{store:slug}/employees/{employee}/roles', [EmployeeRoleController::class, 'update'])
     ->middleware(['auth:sanctum', 'store.permission:staff.manage'])
