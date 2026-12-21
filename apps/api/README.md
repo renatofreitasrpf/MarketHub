@@ -17,7 +17,7 @@ php artisan migrate
 php artisan serve
 ```
 
-Run the API test suite with `php artisan test`. The current development setup uses SQLite; MySQL remains the target database for the full local Docker environment and deployment.
+Run the API test suite with `php artisan test`. The current development setup uses SQLite; MySQL remains the target database for the full local Docker environment and deployment. CORS allows the frontend origins listed in `FRONTEND_ORIGINS`, defaulting to `http://localhost:5173` for local development; set the exact deployed frontend origin on the API host.
 
 ## API
 
@@ -84,7 +84,7 @@ php artisan migrate
 php artisan serve
 ```
 
-Execute os testes com `php artisan test`. O ambiente local atual usa SQLite; MySQL continua sendo o banco alvo para o ambiente Docker completo e a publicação.
+Execute os testes com `php artisan test`. O ambiente local atual usa SQLite; MySQL continua sendo o banco alvo para o ambiente Docker completo e a publicação. O CORS permite as origens do frontend definidas em `FRONTEND_ORIGINS`, com padrão `http://localhost:5173` no desenvolvimento; configure a origem exata do frontend publicado no servidor da API.
 
 ### API
 

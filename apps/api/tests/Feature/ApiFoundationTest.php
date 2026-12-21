@@ -18,4 +18,16 @@ class ApiFoundationTest extends TestCase
         $this->getJson('/api/user')
             ->assertUnauthorized();
     }
+
+    public function test_cors_preflight_allows_the_local_web_app_to_call_the_api(): void
+    {
+        $this->withHeaders([
+            'Origin' => 'http://localhost:5173',
+            'Access-Control-Request-Method' => 'POST',
+            'Access-Control-Request-Headers' => 'authorization,content-type',
+        ])
+            ->options('/api/v1/auth/login')
+            ->assertNoContent()
+            ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173');
+    }
 }

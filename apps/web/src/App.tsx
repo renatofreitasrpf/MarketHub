@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import {
   ArrowRight,
   Clock3,
+  LayoutDashboard,
   MapPin,
   Search,
   ShoppingBasket,
@@ -10,12 +11,14 @@ import {
   Truck,
 } from 'lucide-react'
 import { CartDrawer } from './features/cart/CartDrawer'
+import { AdminDashboard } from './features/admin/AdminDashboard'
 import { ProductCard } from './features/catalog/ProductCard'
 import { products } from './features/catalog/products'
 
 const categories = ['Todos', ...new Set(products.map((product) => product.category))]
 
 function App() {
+  const [activeView, setActiveView] = useState<'storefront' | 'admin'>('storefront')
   const [query, setQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState('Todos')
   const [cart, setCart] = useState<Record<string, number>>({})
@@ -69,6 +72,10 @@ function App() {
     })
   }
   const closeCart = useCallback(() => setIsCartOpen(false), [])
+
+  if (activeView === 'admin') {
+    return <AdminDashboard onBack={() => setActiveView('storefront')} />
+  }
 
   return (
     <div className="min-h-screen bg-[#f7f8f3] text-[#18362b]">
@@ -159,6 +166,15 @@ function App() {
             <Clock3 aria-hidden="true" size={16} />
             Hoje, das 7h às 22h
           </span>
+          <button
+            aria-label="Abrir painel da loja"
+            className="ml-auto inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#eaf2e9] px-3 py-2 text-xs font-semibold text-[#285c45] transition hover:bg-[#dcebdd] sm:text-sm"
+            onClick={() => setActiveView('admin')}
+            type="button"
+          >
+            <LayoutDashboard aria-hidden="true" size={16} />
+            Painel da loja
+          </button>
         </div>
       </nav>
 

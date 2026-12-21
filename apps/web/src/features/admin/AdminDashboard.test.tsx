@@ -1,0 +1,218 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AdminDashboard } from './AdminDashboard'
+
+const successfulPayloads: Record<string, unknown> = {
+  '/auth/login': {
+    access_token: 'test-token',
+    expires_at: null,
+    user: { id: 1, name: 'Gerente', email: 'manager@example.test' },
+  },
+  '/reports/sales?': {
+    data: {
+      channels: {
+        online: { revenue: '100.00', transactions: 4 },
+        pos: { revenue: '25.00', transactions: 2 },
+      },
+      daily: [{ date: '2026-12-21', revenue: '125.00', transactions: 6 }],
+      totals: { revenue: '125.00', transactions: 6 },
+    },
+  },
+  '/reports/top-products?': {
+    data: {
+      products: [
+        {
+          name: 'Banana prata',
+          product_id: 7,
+          quantity: '5.000',
+          revenue: '25.00',
+          sku: 'BAN-007',
+        },
+      ],
+    },
+  },
+  '/reports/inventory': {
+    data: {
+      active_offer_count: 12,
+      items: [
+        {
+          is_low_stock: true,
+          low_stock_threshold: '5.000',
+          on_hand: '2.000',
+          product: { name: 'Leite integral', sku: 'LEI-001', unit: 'un' },
+          store_product_id: 8,
+        },
+      ],
+      low_stock_count: 1,
+    },
+  },
+  '/activity?': {
+    data: [
+      {
+        action: 'pos.sale.recorded',
+        actor: { id: 2, name: 'Caixa' },
+        created_at: '2026-12-21T12:00:00.000Z',
+        id: 9,
+        metadata: { payment_method: 'pix', total: '12.50' },
+        subject: { id: 3, type: 'pos_sale' },
+      },
+    ],
+  },
+}
+
+function installFetchMock(
+  override?: (url: string, init?: RequestInit) => unknown | undefined,
+) {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    if (url.endsWith('/auth/logout')) {
+      return {
+        json: async () => undefined,
+        ok: true,
+        status: 204,
+      } as Response
+    }
+
+    const overriddenPayload = override?.(url, init)
+    const payload =
+      overriddenPayload === undefined
+        ? Object.entries(successfulPayloads).find(([suffix]) => url.includes(suffix))?.[1]
+        : overriddenPayload
+
+    if (payload === undefined) {
+      throw new Error(`Unexpected request: ${url}`)
+    }
+
+    const status =
+      typeof payload === 'object' &&
+      payload !== null &&
+      'message' in payload &&
+      url.endsWith('/auth/login')
+        ? 401
+        : 200
+
+    return {
+      json: async () => payload,
+      ok: status < 400,
+      status,
+    } as Response
+  })
+
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe('admin dashboard', () => {
+  it('signs in and shows reports, stock alerts, and recent activity', async () => {
+    const user = userEvent.setup()
+    const fetchMock = installFetchMock()
+    render(<AdminDashboard onBack={vi.fn()} />)
+
+    await user.type(screen.getByLabelText('E-mail'), 'manager@example.test')
+    await user.type(screen.getByLabelText('Senha'), 'example-password')
+    await user.click(screen.getByRole('button', { name: 'Entrar no painel' }))
+
+    expect(await screen.findByText('Banana prata')).toBeVisible()
+    expect(screen.getByText(/Caixa.*12,50.*pix/)).toBeVisible()
+    expect(screen.getByText('Leite integral')).toBeVisible()
+    expect(screen.getByText(/125,00/)).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Faturamento diário' })).toHaveTextContent(
+      '21/12',
+    )
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/auth/login'),
+      expect.objectContaining({ method: 'POST' }),
+    )
+    expect(window.localStorage.length).toBe(0)
+    expect(window.sessionStorage.length).toBe(0)
+  })
+
+  it('sends date, channel, and cashier filters to both sales endpoints', async () => {
+    const user = userEvent.setup()
+    const fetchMock = installFetchMock()
+    render(<AdminDashboard onBack={vi.fn()} />)
+
+    await user.type(screen.getByLabelText('E-mail'), 'manager@example.test')
+    await user.type(screen.getByLabelText('Senha'), 'example-password')
+    await user.click(screen.getByRole('button', { name: 'Entrar no painel' }))
+    await screen.findByText('Banana prata')
+
+    await user.selectOptions(screen.getByLabelText('Canal de venda'), 'pos')
+    await user.type(screen.getByLabelText('ID do caixa (opcional)'), '42')
+    fetchMock.mockClear()
+    await user.click(screen.getByRole('button', { name: 'Atualizar' }))
+
+    expect(
+      fetchMock.mock.calls.some(([request]) => {
+        const url = new URL(String(request))
+        return (
+          url.pathname.endsWith('/reports/sales') &&
+          url.searchParams.get('channel') === 'pos' &&
+          url.searchParams.get('cashier_id') === '42'
+        )
+      }),
+    ).toBe(true)
+    expect(
+      fetchMock.mock.calls.some(([request]) => {
+        const url = new URL(String(request))
+        return (
+          url.pathname.endsWith('/reports/top-products') &&
+          url.searchParams.get('cashier_id') === '42'
+        )
+      }),
+    ).toBe(true)
+    expect(
+      fetchMock.mock.calls
+        .filter(([request]) => String(request).includes('/reports/'))
+        .every(([, init]) => new Headers(init?.headers).get('Authorization') === 'Bearer test-token'),
+    ).toBe(true)
+  })
+
+  it('shows API login errors instead of failing silently', async () => {
+    const user = userEvent.setup()
+    installFetchMock((url) =>
+      url.includes('/auth/login')
+        ? { message: 'The provided credentials are incorrect.' }
+        : undefined,
+    )
+    render(<AdminDashboard onBack={vi.fn()} />)
+
+    await user.type(screen.getByLabelText('E-mail'), 'wrong@example.test')
+    await user.type(screen.getByLabelText('Senha'), 'wrong-password')
+    await user.click(screen.getByRole('button', { name: 'Entrar no painel' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The provided credentials are incorrect.',
+    )
+  })
+
+  it('revokes the API token when signing out', async () => {
+    const user = userEvent.setup()
+    const fetchMock = installFetchMock()
+    render(<AdminDashboard onBack={vi.fn()} />)
+
+    await user.type(screen.getByLabelText('E-mail'), 'manager@example.test')
+    await user.type(screen.getByLabelText('Senha'), 'example-password')
+    await user.click(screen.getByRole('button', { name: 'Entrar no painel' }))
+    await screen.findByText('Banana prata')
+    await user.click(screen.getByRole('button', { name: 'Sair' }))
+
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.some(
+          ([request, init]) =>
+            String(request).endsWith('/auth/logout') &&
+            init?.method === 'POST' &&
+            new Headers(init.headers).get('Authorization') === 'Bearer test-token',
+        ),
+      ).toBe(true)
+    })
+    expect(screen.getByRole('heading', { name: 'Acesse sua conta de funcionário' })).toBeVisible()
+  })
+})

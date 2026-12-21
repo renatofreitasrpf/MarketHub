@@ -1,0 +1,154 @@
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim()
+
+export const apiBaseUrl = configuredApiBaseUrl
+  ? configuredApiBaseUrl.replace(/\/+$/, '')
+  : import.meta.env.DEV
+    ? 'http://127.0.0.1:8000/api/v1'
+    : ''
+
+export const defaultStoreSlug =
+  import.meta.env.VITE_STORE_SLUG?.trim() || 'mercado-central'
+
+type RequestOptions = {
+  body?: unknown
+  method?: 'GET' | 'POST'
+  token?: string
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function errorMessage(payload: unknown, status: number): string {
+  if (isRecord(payload)) {
+    if (typeof payload.message === 'string') {
+      return payload.message
+    }
+
+    if (isRecord(payload.errors)) {
+      const messages = Object.values(payload.errors)
+        .flatMap((value) => (Array.isArray(value) ? value : [value]))
+        .filter((value): value is string => typeof value === 'string')
+
+      if (messages.length > 0) {
+        return messages.join(' ')
+      }
+    }
+  }
+
+  return `A API retornou um erro (HTTP ${status}).`
+}
+
+export async function requestJson<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  if (!apiBaseUrl) {
+    throw new Error(
+      'Configure VITE_API_BASE_URL para conectar o painel à API do MarketHub.',
+    )
+  }
+
+  const headers = new Headers({ Accept: 'application/json' })
+  if (options.token) {
+    headers.set('Authorization', `Bearer ${options.token}`)
+  }
+  if (options.body !== undefined) {
+    headers.set('Content-Type', 'application/json')
+  }
+
+  const response = await fetch(`${apiBaseUrl}${path}`, {
+    method: options.method ?? 'GET',
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  })
+
+  if (response.status === 204) {
+    return undefined as T
+  }
+
+  let payload: unknown
+  try {
+    payload = await response.json()
+  } catch {
+    throw new Error('A API retornou uma resposta que não é JSON válido.')
+  }
+
+  if (!response.ok) {
+    throw new Error(errorMessage(payload, response.status))
+  }
+
+  return payload as T
+}
+
+export interface LoginResponse {
+  access_token: string
+  expires_at: string | null
+  user: {
+    email: string
+    id: number
+    name: string
+  }
+}
+
+export interface SalesReport {
+  data: {
+    channels: Record<'online' | 'pos', { revenue: string; transactions: number }>
+    daily: Array<{
+      date: string
+      revenue: string
+      transactions: number
+    }>
+    totals: {
+      revenue: string
+      transactions: number
+    }
+  }
+}
+
+export interface TopProductsReport {
+  data: {
+    products: Array<{
+      name: string
+      product_id: number
+      quantity: string
+      revenue: string
+      sku: string
+    }>
+  }
+}
+
+export interface InventoryReport {
+  data: {
+    active_offer_count: number
+    items: Array<{
+      is_low_stock: boolean
+      low_stock_threshold: string
+      on_hand: string
+      product: {
+        name: string
+        sku: string
+        unit: string
+      }
+      store_product_id: number
+    }>
+    low_stock_count: number
+  }
+}
+
+export interface ActivityFeed {
+  data: Array<{
+    action: string
+    actor: {
+      id: number
+      name: string
+    }
+    created_at: string
+    id: number
+    metadata: Record<string, unknown>
+    subject: {
+      id: number
+      type: string
+    }
+  }>
+}
