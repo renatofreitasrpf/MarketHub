@@ -46,7 +46,7 @@ php artisan serve
 
 Para validar, execute `npm test`, `npm run lint` e `npm run build` em `apps/web`; em `apps/api`, execute `php artisan test`.
 
-O painel da loja usa a URL configurada em `VITE_API_BASE_URL`. Para o GitHub Pages, configure as variáveis de repositório `VITE_API_BASE_URL` e `VITE_STORE_SLUG`; na API, inclua a origem do site em `FRONTEND_ORIGINS`. O token de funcionário não é salvo no navegador.
+A vitrine e o painel da loja usam a URL configurada em `VITE_API_BASE_URL`. A vitrine consulta produtos, categorias e preços atuais na API; o carrinho ainda é apenas uma prévia e o checkout online não está habilitado. Para o GitHub Pages, configure as variáveis de repositório `VITE_API_BASE_URL` e `VITE_STORE_SLUG`; na API, inclua a origem do site em `FRONTEND_ORIGINS`. O token de funcionário não é salvo no navegador.
 
 ## Status
 

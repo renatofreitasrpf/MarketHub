@@ -3,7 +3,7 @@ import type { Product } from './products'
 import { formatCurrency } from '../../lib/currency'
 
 type ProductCardProps = {
-  onAdd: (productId: string) => void
+  onAdd: (product: Product) => void
   product: Product
   quantity: number
 }
@@ -19,17 +19,22 @@ export function ProductCard({
         className="relative flex aspect-[1.08] items-center justify-center overflow-hidden rounded-xl"
         style={{ backgroundColor: product.backgroundColor }}
       >
-        {product.badge && (
-          <span className="absolute left-2.5 top-2.5 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold text-[#4c7554] backdrop-blur sm:left-3 sm:top-3 sm:text-xs">
-            {product.badge}
+        {product.imageUrl ? (
+          <img
+            alt=""
+            className="size-full object-cover"
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            src={product.imageUrl}
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="select-none text-6xl drop-shadow-sm transition duration-300 hover:scale-105 sm:text-7xl"
+          >
+            {product.emoji}
           </span>
         )}
-        <span
-          aria-hidden="true"
-          className="select-none text-6xl drop-shadow-sm transition duration-300 hover:scale-105 sm:text-7xl"
-        >
-          {product.emoji}
-        </span>
       </div>
 
       <div className="px-1 pb-1 pt-3">
@@ -48,7 +53,7 @@ export function ProductCard({
           <button
             aria-label={`Adicionar ${product.name} ao carrinho`}
             className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#eaf2e9] text-[#285c45] transition hover:bg-[#1c4434] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4d8c5f]"
-            onClick={() => onAdd(product.id)}
+            onClick={() => onAdd(product)}
             type="button"
           >
             <Plus aria-hidden="true" size={19} />

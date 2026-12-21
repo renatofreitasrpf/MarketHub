@@ -91,6 +91,31 @@ export interface LoginResponse {
   }
 }
 
+export interface CatalogCategory {
+  id: number
+  name: string
+  slug: string
+}
+
+export interface CatalogProduct {
+  category: CatalogCategory
+  id: number
+  image_url: string | null
+  name: string
+  price: string
+  slug: string
+  unit: string
+}
+
+export interface PaginatedResponse<T> {
+  data: T[]
+  meta: {
+    current_page: number
+    last_page: number
+    total: number
+  }
+}
+
 export interface SalesReport {
   data: {
     channels: Record<'online' | 'pos', { revenue: string; transactions: number }>
