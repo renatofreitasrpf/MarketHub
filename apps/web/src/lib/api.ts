@@ -104,6 +104,41 @@ export interface OrderResponse {
   }
 }
 
+export interface CustomerOrder {
+  created_at: string
+  currency: string
+  delivery_address: string | null
+  delivery_fee: string
+  fulfillment_method: 'delivery' | 'pickup'
+  id: number
+  items: Array<{
+    id: number
+    line_total: string
+    product_id: number
+    product_name: string
+    product_sku: string
+    quantity: string
+    unit: string
+    unit_price: string
+  }>
+  payment_method: string
+  payment_status: string
+  status: string
+  status_history: Array<{
+    actor: {
+      id: number
+      name: string
+    }
+    created_at: string
+    from_status: string | null
+    id: number
+    note: string | null
+    to_status: string
+  }>
+  subtotal: string
+  total: string
+}
+
 export interface CatalogCategory {
   id: number
   name: string

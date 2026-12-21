@@ -48,6 +48,6 @@ The storefront and store dashboard use the API URL in `VITE_API_BASE_URL`. Custo
 
 ## Status
 
-Project foundations, the public catalog, permission-controlled catalog and store offers, store-scoped authentication, the transactional inventory ledger, and protected administrative inventory endpoints are available. The backend currently uses SQLite locally; MySQL/Docker is not configured yet.
+The storefront uses the API catalog; simulated online checkout, customer order history and tracking, and the store operations dashboard are available. The backend includes permission-controlled catalog and offers, authentication, and transactional inventory. It currently uses SQLite locally; MySQL/Docker is not configured yet.
 
 [Leia em português](README.md).
