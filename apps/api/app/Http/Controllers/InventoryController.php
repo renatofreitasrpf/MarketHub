@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ActivityAction;
 use App\Enums\InventoryMovementType;
 use App\Exceptions\InsufficientStockException;
 use App\Http\Resources\InventoryMovementResource;
@@ -10,12 +11,14 @@ use App\Models\InventoryMovement;
 use App\Models\Store;
 use App\Models\StoreProduct;
 use App\Models\User;
+use App\Services\ActivityLogService;
 use App\Services\InventoryService;
 use App\ValueObjects\InventoryQuantity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -109,6 +112,7 @@ class InventoryController extends Controller
         Store $store,
         StoreProduct $storeProduct,
         InventoryService $inventory,
+        ActivityLogService $activity,
     ): JsonResponse {
         $this->ensureStoreProductBelongsToStore($store, $storeProduct);
 
@@ -146,14 +150,39 @@ class InventoryController extends Controller
         abort_unless($actor instanceof User, Response::HTTP_UNAUTHORIZED);
 
         try {
-            $movement = $inventory->recordMovement(
+            $movement = DB::transaction(function () use (
+                $inventory,
                 $storeProduct,
                 $type,
-                $quantity->toDecimal(),
+                $quantity,
                 $actor,
-                $validated['reason'] ?? null,
-                $validated['reference'] ?? null,
-            );
+                $validated,
+                $store,
+                $activity,
+            ): InventoryMovement {
+                $movement = $inventory->recordMovement(
+                    $storeProduct,
+                    $type,
+                    $quantity->toDecimal(),
+                    $actor,
+                    $validated['reason'] ?? null,
+                    $validated['reference'] ?? null,
+                );
+                $activity->record(
+                    $store,
+                    $actor,
+                    ActivityAction::InventoryMovementRecorded,
+                    'inventory_movement',
+                    $movement->id,
+                    [
+                        'type' => $movement->type->value,
+                        'quantity_delta' => $movement->quantity_delta,
+                        'balance_after' => $movement->balance_after,
+                    ],
+                );
+
+                return $movement;
+            });
         } catch (InsufficientStockException $exception) {
             return response()->json(
                 ['message' => $exception->getMessage()],
@@ -179,6 +208,7 @@ class InventoryController extends Controller
         Store $store,
         StoreProduct $storeProduct,
         InventoryService $inventory,
+        ActivityLogService $activity,
     ): StoreInventoryResource {
         $this->ensureStoreProductBelongsToStore($store, $storeProduct);
 
@@ -190,10 +220,32 @@ class InventoryController extends Controller
             ],
         ]);
 
-        $balance = $inventory->setLowStockThreshold(
+        $actor = $request->user();
+        abort_unless($actor instanceof User, Response::HTTP_UNAUTHORIZED);
+
+        $balance = DB::transaction(function () use (
+            $inventory,
             $storeProduct,
-            $validated['low_stock_threshold'],
-        );
+            $validated,
+            $store,
+            $actor,
+            $activity,
+        ) {
+            $balance = $inventory->setLowStockThreshold(
+                $storeProduct,
+                $validated['low_stock_threshold'],
+            );
+            $activity->record(
+                $store,
+                $actor,
+                ActivityAction::InventoryThresholdUpdated,
+                'store_product',
+                $storeProduct->id,
+                ['low_stock_threshold' => $balance->low_stock_threshold],
+            );
+
+            return $balance;
+        });
 
         return new StoreInventoryResource(
             $storeProduct->load(['product:id,sku,name,unit'])->setRelation('inventory', $balance),

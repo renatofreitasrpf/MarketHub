@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdminCategoryController;
 use App\Http\Controllers\AdminProductController;
 use App\Http\Controllers\AuthController;
@@ -130,6 +131,10 @@ Route::prefix('v1/stores/{store:slug}/reports')
             ->name('top-products');
         Route::get('/inventory', [OperationalReportController::class, 'inventory'])->name('inventory');
     });
+
+Route::get('/v1/stores/{store:slug}/activity', [ActivityLogController::class, 'index'])
+    ->middleware(['auth:sanctum', 'store.permission:reports.view'])
+    ->name('v1.stores.activity.index');
 
 Route::prefix('v1/stores/{store:slug}')->group(function () {
     Route::get('/categories', [CatalogCategoryController::class, 'index'])

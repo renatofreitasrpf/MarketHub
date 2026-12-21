@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ActivityAction;
 use App\Enums\InventoryMovementType;
 use App\Enums\PaymentMethod;
 use App\Exceptions\InsufficientCashTenderException;
@@ -19,7 +20,10 @@ use Illuminate\Support\Str;
 
 class PosSaleService
 {
-    public function __construct(private readonly InventoryService $inventory) {}
+    public function __construct(
+        private readonly InventoryService $inventory,
+        private readonly ActivityLogService $activity,
+    ) {}
 
     /**
      * @param  array<int, array{product_id: int, quantity: string}>  $requestedItems
@@ -121,6 +125,20 @@ class PosSaleService
                     reference: 'pos-sale:'.$sale->id,
                 );
             }
+
+            $this->activity->record(
+                $store,
+                $cashier,
+                ActivityAction::PosSaleRecorded,
+                'pos_sale',
+                $sale->id,
+                [
+                    'receipt_number' => $sale->receipt_number,
+                    'payment_method' => $paymentMethod->value,
+                    'total' => $sale->total,
+                    'item_count' => count($lines),
+                ],
+            );
 
             return $sale->load('items');
         });
