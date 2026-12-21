@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\AdminCategoryController;
+use App\Http\Controllers\AdminProductController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogCategoryController;
 use App\Http\Controllers\CatalogProductController;
 use App\Http\Controllers\EmployeeRoleController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\StoreCatalogOfferController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +36,25 @@ Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
 Route::put('/v1/stores/{store:slug}/employees/{employee}/roles', [EmployeeRoleController::class, 'update'])
     ->middleware(['auth:sanctum', 'store.permission:staff.manage'])
     ->name('v1.stores.employees.roles.update');
+
+Route::prefix('v1/admin')
+    ->middleware(['auth:sanctum', 'can:catalog.manage'])
+    ->name('v1.admin.catalog.')
+    ->group(function (): void {
+        Route::apiResource('categories', AdminCategoryController::class)
+            ->only(['index', 'store', 'update']);
+        Route::apiResource('products', AdminProductController::class)
+            ->only(['index', 'store', 'update']);
+    });
+
+Route::prefix('v1/stores/{store:slug}/catalog/offers')
+    ->middleware(['auth:sanctum', 'store.permission:catalog.manage'])
+    ->name('v1.stores.catalog.offers.')
+    ->group(function (): void {
+        Route::get('/', [StoreCatalogOfferController::class, 'index'])->name('index');
+        Route::post('/', [StoreCatalogOfferController::class, 'store'])->name('store');
+        Route::patch('/{offer}', [StoreCatalogOfferController::class, 'update'])->name('update');
+    });
 
 Route::prefix('v1/stores/{store:slug}/inventory')
     ->middleware('auth:sanctum')
