@@ -15,6 +15,7 @@ import { AdminDashboard } from './features/admin/AdminDashboard'
 import { OnlineCheckout } from './features/checkout/OnlineCheckout'
 import { ProductCard } from './features/catalog/ProductCard'
 import { CustomerOrders } from './features/orders/CustomerOrders'
+import { StoreOrdersDashboard } from './features/store-orders/StoreOrdersDashboard'
 import { toProduct, type CartEntry, type Product } from './features/catalog/products'
 import {
   defaultStoreSlug,
@@ -26,7 +27,7 @@ import {
 
 function App() {
   const [activeView, setActiveView] = useState<
-    'storefront' | 'admin' | 'orders'
+    'storefront' | 'admin' | 'orders' | 'store-orders'
   >('storefront')
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
@@ -179,6 +180,10 @@ function App() {
     return <CustomerOrders onBack={() => setActiveView('storefront')} />
   }
 
+  if (activeView === 'store-orders') {
+    return <StoreOrdersDashboard onBack={() => setActiveView('storefront')} />
+  }
+
   if (isCheckoutOpen) {
     return (
       <OnlineCheckout
@@ -286,6 +291,15 @@ function App() {
           >
             <ShoppingBasket aria-hidden="true" size={16} />
             Meus pedidos
+          </button>
+          <button
+            aria-label="Gerenciar pedidos da loja"
+            className="inline-flex shrink-0 items-center gap-2 text-sm font-medium text-[#68796e] transition hover:text-[#285c45]"
+            onClick={() => setActiveView('store-orders')}
+            type="button"
+          >
+            <Truck aria-hidden="true" size={16} />
+            Pedidos da loja
           </button>
           <span className="hidden text-[#d3dbd3] sm:inline">|</span>
           <span className="hidden items-center gap-2 text-[#78877c] sm:inline-flex">

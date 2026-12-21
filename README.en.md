@@ -48,6 +48,6 @@ The storefront and store dashboard use the API URL in `VITE_API_BASE_URL`. Custo
 
 ## Status
 
-The storefront uses the API catalog; simulated online checkout, customer order history and tracking, and the store operations dashboard are available. The backend includes permission-controlled catalog and offers, authentication, and transactional inventory. It currently uses SQLite locally; MySQL/Docker is not configured yet.
+The storefront uses the API catalog; simulated online checkout, customer order history, and the store order queue are available. Staff can filter orders by status, review items and status history, and request transitions allowed by the API; the order queue is separate from the reports dashboard. The backend remains the source of truth for authorization and transitions. It currently uses SQLite locally; MySQL/Docker is not configured yet.
 
 [Leia em português](README.md).

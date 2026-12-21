@@ -11,7 +11,7 @@ export const defaultStoreSlug =
 
 type RequestOptions = {
   body?: unknown
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PATCH'
   token?: string
 }
 
@@ -137,6 +137,12 @@ export interface CustomerOrder {
   }>
   subtotal: string
   total: string
+}
+
+export type StoreOrderSummary = Omit<CustomerOrder, 'status_history'>
+
+export interface StoreOrderDetailResponse {
+  data: CustomerOrder
 }
 
 export interface CatalogCategory {
