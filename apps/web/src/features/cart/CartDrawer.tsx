@@ -1,18 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { ArrowRight, Minus, Plus, ShoppingBasket, X } from 'lucide-react'
 import { formatCurrency } from '../../lib/currency'
-import type { Product } from '../catalog/products'
-
-type CartEntry = {
-  product: Product
-  quantity: number
-}
+import type { CartEntry, Product } from '../catalog/products'
 
 type CartDrawerProps = {
   entries: CartEntry[]
   itemCount: number
   onAdd: (product: Product) => void
   onChangeQuantity: (productId: string, change: number) => void
+  onCheckout: () => void
   onClose: () => void
   total: number
 }
@@ -22,6 +18,7 @@ export function CartDrawer({
   itemCount,
   onAdd,
   onChangeQuantity,
+  onCheckout,
   onClose,
   total,
 }: CartDrawerProps) {
@@ -164,11 +161,11 @@ export function CartDrawer({
                 Entrega e descontos são calculados na próxima etapa.
               </p>
               <button
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#1c4434] px-4 py-3.5 text-sm font-semibold text-white opacity-60"
-                disabled
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#1c4434] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#285c45]"
+                onClick={onCheckout}
                 type="button"
               >
-                Finalização disponível em breve
+                Finalizar pedido
                 <ArrowRight aria-hidden="true" size={17} />
               </button>
             </div>

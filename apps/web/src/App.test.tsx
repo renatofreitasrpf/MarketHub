@@ -140,6 +140,28 @@ describe('storefront catalog', () => {
     expect(within(cartDialog).getByText(/13,98/)).toBeInTheDocument()
   })
 
+  it('opens checkout from the cart and can return without losing items', async () => {
+    const user = userEvent.setup()
+    installCatalogMock()
+    render(<App />)
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Adicionar Banana prata ao carrinho',
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: /Abrir carrinho/ }))
+    await user.click(screen.getByRole('button', { name: 'Finalizar pedido' }))
+
+    expect(
+      screen.getByRole('heading', { name: 'Acesse sua conta' }),
+    ).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Voltar à sacola' }))
+    const cartDialog = screen.getByRole('dialog', { name: 'Sua sacola' })
+    expect(cartDialog).toBeVisible()
+    expect(within(cartDialog).getByText('Banana prata')).toBeVisible()
+  })
+
   it('keeps cart items when moving between catalog pages', async () => {
     const user = userEvent.setup()
     const paginatedProducts = [

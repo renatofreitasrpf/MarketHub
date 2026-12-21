@@ -44,7 +44,7 @@ php artisan serve
 
 To validate, run `npm test`, `npm run lint`, and `npm run build` from `apps/web`; run `php artisan test` from `apps/api`.
 
-The storefront and store dashboard use the API URL in `VITE_API_BASE_URL`. The storefront loads current products, categories, and prices from the API; the cart is still a preview and online checkout is not enabled. For GitHub Pages, configure the repository variables `VITE_API_BASE_URL` and `VITE_STORE_SLUG`; on the API, include the site origin in `FRONTEND_ORIGINS`. Employee tokens are not stored in the browser.
+The storefront and store dashboard use the API URL in `VITE_API_BASE_URL`. Customers can register or sign in, choose delivery or pickup, and place orders; the API validates stock and calculates prices and totals. Payment is simulated and no real charges are made. For GitHub Pages, configure the repository variables `VITE_API_BASE_URL` and `VITE_STORE_SLUG`; on the API, include the site origin in `FRONTEND_ORIGINS`. Tokens stay in browser memory only.
 
 ## Status
 

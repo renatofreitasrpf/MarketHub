@@ -12,8 +12,9 @@ import {
 } from 'lucide-react'
 import { CartDrawer } from './features/cart/CartDrawer'
 import { AdminDashboard } from './features/admin/AdminDashboard'
+import { OnlineCheckout } from './features/checkout/OnlineCheckout'
 import { ProductCard } from './features/catalog/ProductCard'
-import { toProduct, type Product } from './features/catalog/products'
+import { toProduct, type CartEntry, type Product } from './features/catalog/products'
 import {
   defaultStoreSlug,
   requestJson,
@@ -35,8 +36,9 @@ function App() {
   const [isCatalogLoading, setIsCatalogLoading] = useState(true)
   const [catalogError, setCatalogError] = useState('')
   const [categoryError, setCategoryError] = useState('')
-  const [cart, setCart] = useState<Record<string, { product: Product; quantity: number }>>({})
+  const [cart, setCart] = useState<Record<string, CartEntry>>({})
   const [isCartOpen, setIsCartOpen] = useState(false)
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
 
   useEffect(() => {
     let isCurrent = true
@@ -168,6 +170,20 @@ function App() {
 
   if (activeView === 'admin') {
     return <AdminDashboard onBack={() => setActiveView('storefront')} />
+  }
+
+  if (isCheckoutOpen) {
+    return (
+      <OnlineCheckout
+        entries={cartEntries}
+        onBack={() => {
+          setIsCheckoutOpen(false)
+          setIsCartOpen(true)
+        }}
+        onComplete={() => setCart({})}
+        onContinueShopping={() => setIsCheckoutOpen(false)}
+      />
+    )
   }
 
   return (
@@ -517,6 +533,10 @@ function App() {
           itemCount={cartItemCount}
           onAdd={addToCart}
           onChangeQuantity={changeQuantity}
+          onCheckout={() => {
+            setIsCartOpen(false)
+            setIsCheckoutOpen(true)
+          }}
           onClose={closeCart}
           total={cartTotal}
         />
