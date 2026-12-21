@@ -7,6 +7,7 @@ use App\Http\Controllers\CatalogCategoryController;
 use App\Http\Controllers\CatalogProductController;
 use App\Http\Controllers\EmployeeRoleController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\StoreCatalogOfferController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,15 @@ Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
     });
+});
+
+Route::middleware('auth:sanctum')->group(function (): void {
+    Route::post('/v1/stores/{store:slug}/orders', [OrderController::class, 'store'])
+        ->name('v1.stores.orders.store');
+    Route::get('/v1/orders', [OrderController::class, 'index'])
+        ->name('v1.orders.index');
+    Route::get('/v1/orders/{order}', [OrderController::class, 'show'])
+        ->name('v1.orders.show');
 });
 
 Route::put('/v1/stores/{store:slug}/employees/{employee}/roles', [EmployeeRoleController::class, 'update'])
