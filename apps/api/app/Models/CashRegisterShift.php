@@ -45,4 +45,9 @@ class CashRegisterShift extends Model
     {
         return $this->hasMany(PosSale::class);
     }
+
+    public function movements(): HasMany
+    {
+        return $this->hasMany(CashRegisterMovement::class);
+    }
 }

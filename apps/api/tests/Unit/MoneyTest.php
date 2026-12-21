@@ -45,4 +45,15 @@ class MoneyTest extends TestCase
         $this->assertSame('-0.85', $cash->signedDifference($expected));
         $this->assertSame('0.85', $expected->signedDifference($cash));
     }
+
+    public function test_subtraction_returns_a_non_negative_amount(): void
+    {
+        $this->assertSame(
+            '3.25',
+            Money::fromDecimal('5.00')->minus(Money::fromDecimal('1.75'))->toDecimal(),
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        Money::fromDecimal('1.00')->minus(Money::fromDecimal('1.01'));
+    }
 }

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminCategoryController;
 use App\Http\Controllers\AdminProductController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CashRegisterMovementController;
 use App\Http\Controllers\CashRegisterShiftController;
 use App\Http\Controllers\CatalogCategoryController;
 use App\Http\Controllers\CatalogProductController;
@@ -67,6 +68,10 @@ Route::prefix('v1/stores/{store:slug}/cash-register-shifts')
     ->group(function (): void {
         Route::get('/current', [CashRegisterShiftController::class, 'current'])->name('current');
         Route::post('/', [CashRegisterShiftController::class, 'open'])->name('open');
+        Route::get('/{shift}/movements', [CashRegisterMovementController::class, 'index'])
+            ->name('movements.index');
+        Route::post('/{shift}/movements', [CashRegisterMovementController::class, 'store'])
+            ->name('movements.store');
         Route::post('/{shift}/close', [CashRegisterShiftController::class, 'close'])->name('close');
     });
 
