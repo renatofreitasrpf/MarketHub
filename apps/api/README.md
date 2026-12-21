@@ -35,6 +35,8 @@ Run the API test suite with `php artisan test`. The current development setup us
 - `GET /api/v1/stores/{store}/inventory/movements` lists the append-only movement history; requires `inventory.view`.
 - `POST /api/v1/stores/{store}/inventory/{storeProduct}/movements` records a stock movement; requires `inventory.manage`.
 - `PATCH /api/v1/stores/{store}/inventory/{storeProduct}/threshold` updates the low-stock threshold; requires `inventory.manage`.
+- `POST /api/v1/stores/{store}/orders` creates an authenticated customer's online order.
+- `GET /api/v1/orders` lists the authenticated customer's order history; `GET /api/v1/orders/{order}` returns only that customer's order.
 
 The product listing accepts `search`, `category` (category slug), and `per_page` (1–50, default 12). For local sample data, run `php artisan migrate --seed` from `apps/api`; it creates the `mercado-central` store and an example catalog. Prices are returned as decimal strings to preserve cents.
 
@@ -46,7 +48,9 @@ Public registration creates customers only; passwords must be at least 12 charac
 
 The access-control seeder defines `administrator`, `manager`, `stockkeeper`, and `attendant` roles with composable permissions. Role grants can be scoped to a store; callers may only assign roles whose permissions they already hold, and only callers with `staff.administer` can grant the administrator role. To bootstrap the first administrator, run `php artisan db:seed` and then `php artisan markethub:admin:create` in the API directory. The command prompts for credentials and no default administrator password is stored in the repository.
 
-Inventory balances are tracked per store offer. The API accepts decimal-string quantities with up to three fractional digits. Receipts and returns increase stock; sales and waste reduce it; adjustments may increase or reduce it. Adjustments and waste require a reason, all API movements record the authenticated employee, and attempts to reduce stock below zero return HTTP 409. Inventory responses and movement history are restricted to the requested store.
+Inventory balances are tracked per store offer. The API accepts decimal-string quantities with up to three fractional digits. Receipts and returns increase stock; sales and waste reduce it; adjustments may increase or reduce it. Adjustments and waste require a reason, all API movements record the authenticated actor, and attempts to reduce stock below zero return HTTP 409. Inventory responses and movement history are restricted to the requested store.
+
+Checkout accepts `fulfillment_method` (`delivery` or `pickup`) and `items` containing product IDs and decimal-string quantities. Delivery requires an address, which is saved as an order snapshot. Product prices always come from the selected store's active offer; client-supplied prices and totals are rejected. Each item total is rounded half-up to cents before summing, using quantities with up to three decimal places. Payment is simulated and approved automatically, the delivery fee is zero, and stock movements are recorded in the same transaction as the confirmed order. Coupons and real payment processing are not part of this MVP.
 
 ## Português
 
@@ -83,6 +87,8 @@ Execute os testes com `php artisan test`. O ambiente local atual usa SQLite; MyS
 - `GET /api/v1/stores/{store}/inventory/movements` lista o histórico somente de acréscimo; requer `inventory.view`.
 - `POST /api/v1/stores/{store}/inventory/{storeProduct}/movements` registra uma movimentação; requer `inventory.manage`.
 - `PATCH /api/v1/stores/{store}/inventory/{storeProduct}/threshold` atualiza o limite de estoque baixo; requer `inventory.manage`.
+- `POST /api/v1/stores/{store}/orders` cria um pedido online para o cliente autenticado.
+- `GET /api/v1/orders` lista o histórico do cliente autenticado; `GET /api/v1/orders/{order}` retorna somente pedidos pertencentes a ele.
 
 A listagem aceita `search`, `category` (slug da categoria) e `per_page` (1 a 50, padrão 12). Para criar dados de exemplo, execute `php artisan migrate --seed` em `apps/api`; o comando cria a loja `mercado-central` e um catálogo de exemplo. Os preços são retornados como strings decimais para preservar os centavos.
 
@@ -94,4 +100,6 @@ O cadastro público cria somente contas de clientes; a senha deve ter ao menos 1
 
 O seeder de controle de acesso define os papéis `administrator`, `manager`, `stockkeeper` e `attendant` com permissões combináveis. As atribuições podem ser limitadas a uma loja; o solicitante só pode conceder papéis cujas permissões já possui, e somente quem tem `staff.administer` pode conceder o papel de administrador. Para criar o primeiro administrador, execute `php artisan db:seed` e depois `php artisan markethub:admin:create` na pasta da API. O comando solicita as credenciais e nenhuma senha padrão de administrador fica no repositório.
 
-O saldo é controlado por oferta da loja. A API recebe quantidades em strings decimais com até três casas; recebimentos e devoluções aumentam o saldo, vendas e perdas diminuem, e ajustes podem aumentar ou diminuir. Ajustes e perdas exigem justificativa, todas as movimentações feitas pela API registram o funcionário autenticado e tentativas de deixar o estoque negativo retornam HTTP 409. Saldos e histórico são limitados à loja solicitada.
+O saldo é controlado por oferta da loja. A API recebe quantidades em strings decimais com até três casas; recebimentos e devoluções aumentam o saldo, vendas e perdas diminuem, e ajustes podem aumentar ou diminuir. Ajustes e perdas exigem justificativa, todas as movimentações feitas pela API registram o ator autenticado e tentativas de deixar o estoque negativo retornam HTTP 409. Saldos e histórico são limitados à loja solicitada.
+
+O checkout recebe `fulfillment_method` (`delivery` ou `pickup`) e `items` com IDs de produtos e quantidades em strings decimais. A entrega exige um endereço, salvo como snapshot no pedido. Os preços são sempre obtidos da oferta ativa da loja; preços e totais enviados pelo cliente são rejeitados. O total de cada item é arredondado para centavos com regra half-up antes da soma, aceitando quantidades com até três casas decimais. O pagamento é simulado e aprovado automaticamente, a taxa de entrega é zero e as movimentações de estoque são registradas na mesma transação que confirma o pedido. Cupons e processamento real de pagamentos não fazem parte deste MVP.
