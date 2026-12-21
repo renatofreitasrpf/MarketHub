@@ -2,6 +2,8 @@
 
 MarketHub is a hybrid supermarket platform for online shopping and in-store sales, with a shared catalog, inventory, and operations.
 
+[Open the live demo](https://renatofreitasrpf.github.io/MarketHub/).
+
 The first release targets one store while keeping the domain ready to support more. Delivery will be incremental: catalog and inventory first, then online orders, followed by a full point of sale and operational reporting.
 
 ## Planned stack
