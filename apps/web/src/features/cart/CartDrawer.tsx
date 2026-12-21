@@ -11,7 +11,7 @@ type CartEntry = {
 type CartDrawerProps = {
   entries: CartEntry[]
   itemCount: number
-  onAdd: (productId: string) => void
+  onAdd: (product: Product) => void
   onChangeQuantity: (productId: string, change: number) => void
   onClose: () => void
   total: number
@@ -146,7 +146,7 @@ export function CartDrawer({
                     <button
                       aria-label={`Aumentar quantidade de ${product.name}`}
                       className="flex size-8 items-center justify-center rounded-lg border border-[#e2e8e1] text-[#285c45] hover:bg-[#f3f6f2]"
-                      onClick={() => onAdd(product.id)}
+                      onClick={() => onAdd(product)}
                       type="button"
                     >
                       <Plus aria-hidden="true" size={14} />

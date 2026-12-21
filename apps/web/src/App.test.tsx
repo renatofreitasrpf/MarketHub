@@ -1,31 +1,134 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { CatalogCategory, CatalogProduct } from './lib/api'
 import App from './App'
 
+const categories: CatalogCategory[] = [
+  { id: 1, name: 'Frutas e verduras', slug: 'frutas-e-verduras' },
+  { id: 2, name: 'Padaria', slug: 'padaria' },
+  { id: 3, name: 'Laticínios', slug: 'laticinios' },
+]
+
+const products: CatalogProduct[] = [
+  {
+    category: categories[0],
+    id: 1,
+    image_url: null,
+    name: 'Banana prata',
+    price: '6.99',
+    slug: 'banana-prata',
+    unit: '1 kg',
+  },
+  {
+    category: categories[1],
+    id: 2,
+    image_url: null,
+    name: 'Pão de fermentação natural',
+    price: '14.90',
+    slug: 'pao-artesanal',
+    unit: 'unidade',
+  },
+  {
+    category: categories[2],
+    id: 3,
+    image_url: null,
+    name: 'Leite integral',
+    price: '5.89',
+    slug: 'leite-integral',
+    unit: '1 L',
+  },
+]
+
+function installCatalogMock(
+  catalogProducts = products,
+  failProductRequests = false,
+) {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(String(input))
+    let payload: unknown
+
+    if (url.pathname.endsWith('/categories')) {
+      payload = { data: categories }
+    } else if (url.pathname.endsWith('/products')) {
+      if (failProductRequests) {
+        return {
+          json: async () => ({ message: 'Catálogo temporariamente indisponível.' }),
+          ok: false,
+          status: 503,
+        } as Response
+      }
+
+      const search = (url.searchParams.get('search') ?? '').toLocaleLowerCase('pt-BR')
+      const category = url.searchParams.get('category')
+      const filtered = catalogProducts.filter(
+        (product) =>
+          product.name.toLocaleLowerCase('pt-BR').includes(search) &&
+          (!category || product.category.slug === category),
+      )
+      const page = Number(url.searchParams.get('page') ?? '1')
+      const pageSize = Number(url.searchParams.get('per_page') ?? '12')
+      payload = {
+        data: filtered.slice((page - 1) * pageSize, page * pageSize),
+        meta: {
+          current_page: page,
+          last_page: Math.max(1, Math.ceil(filtered.length / pageSize)),
+          total: filtered.length,
+        },
+      }
+    } else {
+      throw new Error(`Unexpected request: ${url}`)
+    }
+
+    return {
+      json: async () => payload,
+      ok: true,
+      status: 200,
+    } as Response
+  })
+
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 describe('storefront catalog', () => {
-  it('filters products by search query', async () => {
+  it('loads live products and filters them through the catalog API', async () => {
     const user = userEvent.setup()
+    const fetchMock = installCatalogMock()
     render(<App />)
 
+    expect(await screen.findByRole('heading', { name: 'Banana prata' })).toBeVisible()
     await user.type(
       screen.getByRole('searchbox', { name: 'Buscar produtos' }),
       'banana',
     )
 
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { name: 'Leite integral' }),
+      ).not.toBeInTheDocument()
+    })
     expect(
-      screen.getByRole('heading', { name: 'Banana prata' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('heading', { name: 'Leite integral' }),
-    ).not.toBeInTheDocument()
+      fetchMock.mock.calls.some(([request]) => {
+        const url = new URL(String(request))
+        return (
+          url.pathname.endsWith('/products') &&
+          url.searchParams.get('search') === 'banana'
+        )
+      }),
+    ).toBe(true)
   })
 
   it('shows the cart subtotal after adding products', async () => {
     const user = userEvent.setup()
+    installCatalogMock()
     render(<App />)
 
-    const addBananaButton = screen.getByRole('button', {
+    const addBananaButton = await screen.findByRole('button', {
       name: 'Adicionar Banana prata ao carrinho',
     })
     await user.click(addBananaButton)
@@ -37,8 +140,71 @@ describe('storefront catalog', () => {
     expect(within(cartDialog).getByText(/13,98/)).toBeInTheDocument()
   })
 
+  it('keeps cart items when moving between catalog pages', async () => {
+    const user = userEvent.setup()
+    const paginatedProducts = [
+      ...products,
+      ...Array.from({ length: 10 }, (_, index): CatalogProduct => ({
+        category: categories[0],
+        id: index + 4,
+        image_url: null,
+        name: `Produto ${index + 4}`,
+        price: '1.00',
+        slug: `produto-${index + 4}`,
+        unit: 'unidade',
+      })),
+      {
+        category: categories[0],
+        id: 14,
+        image_url: null,
+        name: 'Produto 14',
+        price: '1.00',
+        slug: 'produto-14',
+        unit: 'unidade',
+      },
+    ]
+    installCatalogMock(paginatedProducts)
+    render(<App />)
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Adicionar Banana prata ao carrinho' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Próxima' }))
+    expect(await screen.findByRole('heading', { name: 'Produto 14' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: /Abrir carrinho/ }))
+
+    const cartDialog = screen.getByRole('dialog', { name: 'Sua sacola' })
+    expect(within(cartDialog).getByText('Banana prata')).toBeInTheDocument()
+    expect(within(cartDialog).getAllByText(/6,99/)).toHaveLength(2)
+  })
+
+  it('filters products by category', async () => {
+    const user = userEvent.setup()
+    installCatalogMock()
+    render(<App />)
+
+    await user.click(await screen.findByRole('button', { name: 'Padaria' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Pão de fermentação natural' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Banana prata' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('surfaces catalog API errors', async () => {
+    installCatalogMock(products, true)
+    render(<App />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Catálogo temporariamente indisponível.',
+    )
+  })
+
   it('closes the cart with Escape and restores focus', async () => {
     const user = userEvent.setup()
+    installCatalogMock()
     render(<App />)
 
     const cartButton = screen.getByRole('button', { name: /Abrir carrinho/ })
@@ -53,22 +219,9 @@ describe('storefront catalog', () => {
     expect(cartButton).toHaveFocus()
   })
 
-  it('filters products by category', async () => {
-    const user = userEvent.setup()
-    render(<App />)
-
-    await user.click(screen.getByRole('button', { name: 'Padaria' }))
-
-    expect(
-      screen.getByRole('heading', { name: 'Pão de fermentação natural' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('heading', { name: 'Banana prata' }),
-    ).not.toBeInTheDocument()
-  })
-
   it('opens the store dashboard and returns to the storefront', async () => {
     const user = userEvent.setup()
+    installCatalogMock()
     render(<App />)
 
     await user.click(screen.getByRole('button', { name: 'Abrir painel da loja' }))

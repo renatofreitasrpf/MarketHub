@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   ArrowRight,
   Clock3,
@@ -13,34 +13,116 @@ import {
 import { CartDrawer } from './features/cart/CartDrawer'
 import { AdminDashboard } from './features/admin/AdminDashboard'
 import { ProductCard } from './features/catalog/ProductCard'
-import { products } from './features/catalog/products'
-
-const categories = ['Todos', ...new Set(products.map((product) => product.category))]
+import { toProduct, type Product } from './features/catalog/products'
+import {
+  defaultStoreSlug,
+  requestJson,
+  type CatalogCategory,
+  type CatalogProduct,
+  type PaginatedResponse,
+} from './lib/api'
 
 function App() {
   const [activeView, setActiveView] = useState<'storefront' | 'admin'>('storefront')
   const [query, setQuery] = useState('')
-  const [activeCategory, setActiveCategory] = useState('Todos')
-  const [cart, setCart] = useState<Record<string, number>>({})
+  const [search, setSearch] = useState('')
+  const [categories, setCategories] = useState<CatalogCategory[]>([])
+  const [activeCategory, setActiveCategory] = useState('')
+  const [products, setProducts] = useState<Product[]>([])
+  const [currentPage, setCurrentPage] = useState(1)
+  const [lastPage, setLastPage] = useState(1)
+  const [productCount, setProductCount] = useState(0)
+  const [isCatalogLoading, setIsCatalogLoading] = useState(true)
+  const [catalogError, setCatalogError] = useState('')
+  const [categoryError, setCategoryError] = useState('')
+  const [cart, setCart] = useState<Record<string, { product: Product; quantity: number }>>({})
   const [isCartOpen, setIsCartOpen] = useState(false)
 
-  const normalizedQuery = query.trim().toLocaleLowerCase('pt-BR')
-  const visibleProducts = products.filter((product) => {
-    const matchesCategory =
-      activeCategory === 'Todos' || product.category === activeCategory
-    const matchesQuery =
-      normalizedQuery.length === 0 ||
-      `${product.name} ${product.category}`
-        .toLocaleLowerCase('pt-BR')
-        .includes(normalizedQuery)
+  useEffect(() => {
+    let isCurrent = true
+    void requestJson<{ data: CatalogCategory[] }>(
+      `/stores/${encodeURIComponent(defaultStoreSlug)}/categories`,
+    )
+      .then(({ data }) => {
+        if (isCurrent) {
+          setCategories(data)
+        }
+      })
+      .catch((requestError: unknown) => {
+        if (isCurrent) {
+          setCategoryError(
+            requestError instanceof Error
+              ? requestError.message
+              : 'Não foi possível carregar as categorias.',
+          )
+        }
+      })
 
-    return matchesCategory && matchesQuery
-  })
+    return () => {
+      isCurrent = false
+    }
+  }, [])
 
-  const cartEntries = products.flatMap((product) => {
-    const quantity = cart[product.id] ?? 0
-    return quantity > 0 ? [{ product, quantity }] : []
-  })
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setSearch(query.trim())
+      setCurrentPage(1)
+    }, 250)
+
+    return () => window.clearTimeout(timeoutId)
+  }, [query])
+
+  useEffect(() => {
+    let isCurrent = true
+    const loadProducts = async () => {
+      setIsCatalogLoading(true)
+      setCatalogError('')
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        per_page: '12',
+      })
+      if (search) {
+        params.set('search', search)
+      }
+      if (activeCategory) {
+        params.set('category', activeCategory)
+      }
+
+      try {
+        const response = await requestJson<PaginatedResponse<CatalogProduct>>(
+          `/stores/${encodeURIComponent(defaultStoreSlug)}/products?${params.toString()}`,
+        )
+        const items = response.data.map(toProduct)
+        if (isCurrent) {
+          setProducts(items)
+          setProductCount(response.meta.total)
+          setCurrentPage(response.meta.current_page)
+          setLastPage(response.meta.last_page)
+        }
+      } catch (requestError) {
+        if (isCurrent) {
+          setProducts([])
+          setProductCount(0)
+          setCatalogError(
+            requestError instanceof Error
+              ? requestError.message
+              : 'Não foi possível carregar os produtos.',
+          )
+        }
+      } finally {
+        if (isCurrent) {
+          setIsCatalogLoading(false)
+        }
+      }
+    }
+
+    void loadProducts()
+    return () => {
+      isCurrent = false
+    }
+  }, [activeCategory, currentPage, search])
+
+  const cartEntries = Object.values(cart)
   const cartItemCount = cartEntries.reduce(
     (count, entry) => count + entry.quantity,
     0,
@@ -50,22 +132,33 @@ function App() {
     0,
   )
 
-  const addToCart = (productId: string) => {
-    setCart((currentCart) => ({
-      ...currentCart,
-      [productId]: (currentCart[productId] ?? 0) + 1,
-    }))
+  const addToCart = (product: Product) => {
+    setCart((currentCart) => {
+      const currentEntry = currentCart[product.id]
+      return {
+        ...currentCart,
+        [product.id]: {
+          product,
+          quantity: (currentEntry?.quantity ?? 0) + 1,
+        },
+      }
+    })
   }
 
   const changeQuantity = (productId: string, change: number) => {
     setCart((currentCart) => {
-      const nextQuantity = (currentCart[productId] ?? 0) + change
+      const currentEntry = currentCart[productId]
+      if (!currentEntry) {
+        return currentCart
+      }
+
+      const nextQuantity = currentEntry.quantity + change
       const nextCart = { ...currentCart }
 
       if (nextQuantity <= 0) {
         delete nextCart[productId]
       } else {
-        nextCart[productId] = nextQuantity
+        nextCart[productId] = { ...currentEntry, quantity: nextQuantity }
       }
 
       return nextCart
@@ -125,6 +218,7 @@ function App() {
             <input
               className="w-full rounded-xl border border-[#e7ebe4] bg-[#f8faf7] py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-[#8b978f] focus:border-[#70a77a] focus:bg-white focus:ring-4 focus:ring-[#70a77a]/10"
               onChange={(event) => setQuery(event.target.value)}
+              maxLength={100}
               placeholder="O que você está procurando?"
               type="search"
               value={query}
@@ -298,51 +392,114 @@ function App() {
               </p>
             </div>
             <span className="text-sm text-[#78877c]">
-              {visibleProducts.length}{' '}
-              {visibleProducts.length === 1 ? 'produto' : 'produtos'}
+              {productCount}{' '}
+              {productCount === 1 ? 'produto' : 'produtos'}
             </span>
           </div>
 
+          {categoryError && (
+            <p className="mt-4 rounded-xl bg-[#fff4f2] px-4 py-3 text-sm text-[#8b3d34]" role="alert">
+              {categoryError}
+            </p>
+          )}
           <div
             aria-label="Filtrar por categoria"
             className="mt-6 flex gap-2 overflow-x-auto pb-2"
             role="group"
           >
+            <button
+              aria-pressed={activeCategory === ''}
+              className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4d8c5f] ${
+                activeCategory === ''
+                  ? 'bg-[#1c4434] text-white'
+                  : 'border border-[#e0e7df] bg-white text-[#617267] hover:border-[#9bbca0] hover:text-[#285c45]'
+              }`}
+              onClick={() => {
+                setActiveCategory('')
+                setCurrentPage(1)
+              }}
+              type="button"
+            >
+              Todos
+            </button>
             {categories.map((category) => (
               <button
-                aria-pressed={activeCategory === category}
+                aria-pressed={activeCategory === category.slug}
                 className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4d8c5f] ${
-                  activeCategory === category
+                  activeCategory === category.slug
                     ? 'bg-[#1c4434] text-white'
                     : 'border border-[#e0e7df] bg-white text-[#617267] hover:border-[#9bbca0] hover:text-[#285c45]'
                 }`}
-                key={category}
-                onClick={() => setActiveCategory(category)}
+                key={category.id}
+                onClick={() => {
+                  setActiveCategory(category.slug)
+                  setCurrentPage(1)
+                }}
                 type="button"
               >
-                {category}
+                {category.name}
               </button>
             ))}
           </div>
 
-          {visibleProducts.length > 0 ? (
+          {catalogError && (
+            <p className="mt-4 rounded-xl bg-[#fff4f2] px-4 py-3 text-sm text-[#8b3d34]" role="alert">
+              {catalogError}
+            </p>
+          )}
+
+          {isCatalogLoading ? (
+            <p aria-live="polite" className="mt-5 py-10 text-center text-sm text-[#78877c]">
+              Carregando produtos…
+            </p>
+          ) : products.length > 0 ? (
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-              {visibleProducts.map((product) => (
+              {products.map((product) => (
                 <ProductCard
                   key={product.id}
                   onAdd={addToCart}
                   product={product}
-                  quantity={cart[product.id] ?? 0}
+                  quantity={cart[product.id]?.quantity ?? 0}
                 />
               ))}
             </div>
           ) : (
             <div className="mt-5 rounded-2xl border border-dashed border-[#cbd8cc] bg-white px-6 py-12 text-center">
-              <p className="font-semibold">Não encontramos esse produto.</p>
+              <p className="font-semibold">
+                {catalogError
+                  ? 'Os produtos estão indisponíveis no momento.'
+                  : 'Não encontramos esse produto.'}
+              </p>
               <p className="mt-2 text-sm text-[#78877c]">
-                Tente outro nome ou escolha uma categoria diferente.
+                {catalogError
+                  ? 'Verifique a conexão com a API e tente novamente.'
+                  : 'Tente outro nome ou escolha uma categoria diferente.'}
               </p>
             </div>
+          )}
+
+          {!isCatalogLoading && !catalogError && lastPage > 1 && (
+            <nav aria-label="Paginação de produtos" className="mt-6 flex items-center justify-center gap-4">
+              <button
+                className="rounded-xl border border-[#e0e7df] bg-white px-4 py-2 text-sm font-semibold text-[#285c45] disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={currentPage <= 1}
+                onClick={() => setCurrentPage((page) => page - 1)}
+                type="button"
+              >
+                Anterior
+              </button>
+              <span className="text-sm text-[#78877c]">
+                Página {currentPage} de {lastPage}
+              </span>
+              <button
+                className="rounded-xl border border-[#e0e7df] bg-white px-4 py-2 text-sm font-semibold text-[#285c45] disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={currentPage >= lastPage}
+                onClick={() => setCurrentPage((page) => page + 1)}
+                type="button"
+              >
+                Próxima
+              </button>
+            </nav>
           )}
         </section>
       </main>
