@@ -25,4 +25,14 @@ class Store extends Model
     {
         return $this->hasMany(Order::class);
     }
+
+    public function cashRegisterShifts(): HasMany
+    {
+        return $this->hasMany(CashRegisterShift::class);
+    }
+
+    public function posSales(): HasMany
+    {
+        return $this->hasMany(PosSale::class);
+    }
 }

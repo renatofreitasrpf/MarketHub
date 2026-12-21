@@ -3,11 +3,13 @@
 use App\Http\Controllers\AdminCategoryController;
 use App\Http\Controllers\AdminProductController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CashRegisterShiftController;
 use App\Http\Controllers\CatalogCategoryController;
 use App\Http\Controllers\CatalogProductController;
 use App\Http\Controllers\EmployeeRoleController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PosSaleController;
 use App\Http\Controllers\StoreCatalogOfferController;
 use App\Http\Controllers\StoreOrderOperationsController;
 use Illuminate\Http\Request;
@@ -58,6 +60,19 @@ Route::prefix('v1/stores/{store:slug}/orders')
             ->middleware('store.permission:orders.manage')
             ->name('status.update');
     });
+
+Route::prefix('v1/stores/{store:slug}/cash-register-shifts')
+    ->middleware(['auth:sanctum', 'store.permission:pos.operate'])
+    ->name('v1.stores.cash-register-shifts.')
+    ->group(function (): void {
+        Route::get('/current', [CashRegisterShiftController::class, 'current'])->name('current');
+        Route::post('/', [CashRegisterShiftController::class, 'open'])->name('open');
+        Route::post('/{shift}/close', [CashRegisterShiftController::class, 'close'])->name('close');
+    });
+
+Route::post('/v1/stores/{store:slug}/pos/sales', [PosSaleController::class, 'store'])
+    ->middleware(['auth:sanctum', 'store.permission:pos.operate'])
+    ->name('v1.stores.pos.sales.store');
 
 Route::put('/v1/stores/{store:slug}/employees/{employee}/roles', [EmployeeRoleController::class, 'update'])
     ->middleware(['auth:sanctum', 'store.permission:staff.manage'])

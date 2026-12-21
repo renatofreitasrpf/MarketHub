@@ -15,6 +15,22 @@ final readonly class Money
         return new self(0);
     }
 
+    public static function fromDecimal(string $amount): self
+    {
+        if (! preg_match('/^(?<whole>0|[1-9][0-9]{0,9})(?:\\.(?<fraction>[0-9]{1,2}))?$/D', $amount, $parts)) {
+            throw new InvalidArgumentException('Money amounts must be non-negative decimal strings with at most two fractional digits.');
+        }
+
+        $minorUnits = ((int) $parts['whole'] * 100)
+            + (int) str_pad($parts['fraction'] ?? '', 2, '0');
+
+        if ($minorUnits > self::MAX_MINOR_UNITS) {
+            throw new InvalidArgumentException('The amount exceeds the supported range.');
+        }
+
+        return new self($minorUnits);
+    }
+
     public static function forUnitPriceAndQuantity(string $unitPrice, string $quantity): self
     {
         if (! preg_match('/^(?<whole>0|[1-9][0-9]{0,7})\\.(?<fraction>[0-9]{2})$/D', $unitPrice, $price)) {
@@ -49,6 +65,25 @@ final readonly class Money
         }
 
         return new self($this->minorUnits + $amount->minorUnits);
+    }
+
+    public function isLessThan(self $amount): bool
+    {
+        return $this->minorUnits < $amount->minorUnits;
+    }
+
+    public function signedDifference(self $amount): string
+    {
+        $difference = $this->minorUnits - $amount->minorUnits;
+        $absoluteDifference = abs($difference);
+        $sign = $difference < 0 ? '-' : '';
+
+        return $sign.intdiv($absoluteDifference, 100).'.'.str_pad(
+            (string) ($absoluteDifference % 100),
+            2,
+            '0',
+            STR_PAD_LEFT,
+        );
     }
 
     public function toDecimal(): string
