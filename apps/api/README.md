@@ -39,6 +39,8 @@ Run the API test suite with `php artisan test`. The current development setup us
 - `GET /api/v1/orders` lists the authenticated customer's order history; `GET /api/v1/orders/{order}` returns only that customer's order.
 - `GET /api/v1/stores/{store}/orders` lists store orders; `GET /api/v1/stores/{store}/orders/{order}` returns a store-scoped order. Both require `orders.view`.
 - `PATCH /api/v1/stores/{store}/orders/{order}/status` advances or cancels an order; requires `orders.manage`.
+- `GET /api/v1/stores/{store}/cash-register-shifts/current`, `POST /api/v1/stores/{store}/cash-register-shifts`, and `POST /api/v1/stores/{store}/cash-register-shifts/{shift}/close` manage the authenticated cashier's shift; require `pos.operate`.
+- `POST /api/v1/stores/{store}/pos/sales` records an in-person sale; requires `pos.operate`.
 
 The product listing accepts `search`, `category` (category slug), and `per_page` (1–50, default 12). For local sample data, run `php artisan migrate --seed` from `apps/api`; it creates the `mercado-central` store and an example catalog. Prices are returned as decimal strings to preserve cents.
 
@@ -55,6 +57,8 @@ Inventory balances are tracked per store offer. The API accepts decimal-string q
 Checkout accepts `fulfillment_method` (`delivery` or `pickup`) and `items` containing product IDs and decimal-string quantities. Delivery requires an address, which is saved as an order snapshot. Product prices always come from the selected store's active offer; client-supplied prices and totals are rejected. Each item total is rounded half-up to cents before summing, using quantities with up to three decimal places. Payment is simulated and approved automatically, the delivery fee is zero, and stock movements are recorded in the same transaction as the confirmed order. Coupons and real payment processing are not part of this MVP.
 
 Store order queues default to open orders (`confirmed`, `preparing`, `ready`) and accept `status` and `per_page` filters. The permitted transitions are `confirmed` to `preparing` or `cancelled`, `preparing` to `ready`, and `ready` to `completed`. Cancelling is allowed only before preparation; it restores stock and marks the simulated payment as refunded in the same transaction. Each transition is stored in an append-only status history and returned to the customer for order tracking.
+
+The POS allows one open shift per cashier and store. Opening and closing cash are decimal strings with up to two fractional digits. Close reconciliation computes expected cash as opening cash plus completed cash sales; card and Pix sales are excluded. The cash difference is the counted closing cash minus the expected amount. Each sale uses one payment method (`cash`, `debit_card`, `credit_card`, or `pix`), server-side offer prices, and the same atomic stock ledger as online orders. Cash sales require `cash_received` at least equal to the total and return the change due; non-cash sales cannot include cash tender.
 
 ## Português
 
@@ -95,6 +99,8 @@ Execute os testes com `php artisan test`. O ambiente local atual usa SQLite; MyS
 - `GET /api/v1/orders` lista o histórico do cliente autenticado; `GET /api/v1/orders/{order}` retorna somente pedidos pertencentes a ele.
 - `GET /api/v1/stores/{store}/orders` lista pedidos da loja; `GET /api/v1/stores/{store}/orders/{order}` retorna um pedido limitado à loja. Ambos exigem `orders.view`.
 - `PATCH /api/v1/stores/{store}/orders/{order}/status` avança ou cancela um pedido; exige `orders.manage`.
+- `GET /api/v1/stores/{store}/cash-register-shifts/current`, `POST /api/v1/stores/{store}/cash-register-shifts` e `POST /api/v1/stores/{store}/cash-register-shifts/{shift}/close` gerenciam o turno do caixa autenticado; exigem `pos.operate`.
+- `POST /api/v1/stores/{store}/pos/sales` registra uma venda presencial; exige `pos.operate`.
 
 A listagem aceita `search`, `category` (slug da categoria) e `per_page` (1 a 50, padrão 12). Para criar dados de exemplo, execute `php artisan migrate --seed` em `apps/api`; o comando cria a loja `mercado-central` e um catálogo de exemplo. Os preços são retornados como strings decimais para preservar os centavos.
 
@@ -111,3 +117,5 @@ O saldo é controlado por oferta da loja. A API recebe quantidades em strings de
 O checkout recebe `fulfillment_method` (`delivery` ou `pickup`) e `items` com IDs de produtos e quantidades em strings decimais. A entrega exige um endereço, salvo como snapshot no pedido. Os preços são sempre obtidos da oferta ativa da loja; preços e totais enviados pelo cliente são rejeitados. O total de cada item é arredondado para centavos com regra half-up antes da soma, aceitando quantidades com até três casas decimais. O pagamento é simulado e aprovado automaticamente, a taxa de entrega é zero e as movimentações de estoque são registradas na mesma transação que confirma o pedido. Cupons e processamento real de pagamentos não fazem parte deste MVP.
 
 A fila de pedidos da loja mostra por padrão os pedidos abertos (`confirmed`, `preparing`, `ready`) e aceita filtros `status` e `per_page`. As transições permitidas são `confirmed` para `preparing` ou `cancelled`, `preparing` para `ready` e `ready` para `completed`. O cancelamento só é permitido antes da preparação; ele devolve o estoque e marca o pagamento simulado como reembolsado na mesma transação. Cada mudança é salva em um histórico append-only e retornada ao cliente para acompanhar o pedido.
+
+O PDV permite um turno aberto por caixa e loja. Os valores de abertura e fechamento são strings decimais com até duas casas. A conferência calcula o dinheiro esperado como o valor de abertura mais as vendas em dinheiro; cartão e Pix não entram nessa soma. A diferença é o dinheiro contado no fechamento menos o esperado. Cada venda aceita uma forma de pagamento (`cash`, `debit_card`, `credit_card` ou `pix`), usa o preço da oferta no servidor e atualiza o mesmo ledger de estoque do comércio online, na mesma transação. Vendas em dinheiro exigem `cash_received` igual ou maior que o total e retornam o troco; outras formas não aceitam dinheiro recebido.

@@ -43,4 +43,9 @@ class StoreProduct extends Model
     {
         return $this->hasMany(OrderItem::class);
     }
+
+    public function posSaleItems(): HasMany
+    {
+        return $this->hasMany(PosSaleItem::class);
+    }
 }

@@ -18,6 +18,7 @@ class AccessControlSeeder extends Seeder
             ['name' => 'inventory.manage', 'description' => 'Record inventory movements and thresholds'],
             ['name' => 'orders.view', 'description' => 'View customer orders'],
             ['name' => 'orders.manage', 'description' => 'Process and update customer orders'],
+            ['name' => 'pos.operate', 'description' => 'Open cashier shifts and record point-of-sale transactions'],
             ['name' => 'customers.view', 'description' => 'View customer information'],
             ['name' => 'reports.view', 'description' => 'View operational and sales reports'],
             ['name' => 'staff.manage', 'description' => 'Create employees and assign non-administrator roles'],
@@ -46,6 +47,7 @@ class AccessControlSeeder extends Seeder
                     'inventory.manage',
                     'orders.view',
                     'orders.manage',
+                    'pos.operate',
                     'customers.view',
                     'reports.view',
                     'staff.manage',
@@ -66,6 +68,7 @@ class AccessControlSeeder extends Seeder
                 'permissions' => [
                     'orders.view',
                     'orders.manage',
+                    'pos.operate',
                     'customers.view',
                 ],
             ],

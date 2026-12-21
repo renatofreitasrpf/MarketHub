@@ -35,4 +35,14 @@ class MoneyTest extends TestCase
 
         $maximum->plus(Money::forUnitPriceAndQuantity('1.00', '1'));
     }
+
+    public function test_decimal_amounts_are_normalized_and_cash_difference_keeps_its_sign(): void
+    {
+        $cash = Money::fromDecimal('9.2');
+        $expected = Money::fromDecimal('10.05');
+
+        $this->assertSame('9.20', $cash->toDecimal());
+        $this->assertSame('-0.85', $cash->signedDifference($expected));
+        $this->assertSame('0.85', $expected->signedDifference($cash));
+    }
 }

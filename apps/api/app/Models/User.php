@@ -45,6 +45,16 @@ class User extends Authenticatable
         return $this->hasMany(Order::class);
     }
 
+    public function cashRegisterShifts(): HasMany
+    {
+        return $this->hasMany(CashRegisterShift::class, 'cashier_id');
+    }
+
+    public function posSales(): HasMany
+    {
+        return $this->hasMany(PosSale::class, 'cashier_id');
+    }
+
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class)

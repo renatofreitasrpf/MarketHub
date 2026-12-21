@@ -165,7 +165,7 @@ class AuthTest extends TestCase
         $this->seed(AccessControlSeeder::class);
 
         $this->assertDatabaseCount('roles', 4);
-        $this->assertDatabaseCount('permissions', 9);
+        $this->assertDatabaseCount('permissions', 10);
     }
 
     public function test_store_manager_can_assign_lesser_roles_but_not_administrator(): void
