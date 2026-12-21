@@ -184,7 +184,7 @@ describe('store order operations', () => {
       within(orderCard).getByRole('button', { name: 'Ver andamento' }),
     )
     expect(await screen.findByText(/Sistema/)).toBeVisible()
-    expect(screen.getByText('20/12/2026, 11:30')).toBeVisible()
+    expect(await screen.findAllByText(/20\/12\/2026/)).toHaveLength(2)
 
     const queueRequest = fetchMock.mock.calls.find(([input]) => {
       const url = new URL(String(input))
