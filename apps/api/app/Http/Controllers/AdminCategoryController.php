@@ -27,8 +27,8 @@ class AdminCategoryController extends Controller
                 $filters['search'] ?? null,
                 fn (Builder $query, string $search) => $query->where(
                     fn (Builder $category) => $category
-                        ->where('name', 'like', "%{$search}%")
-                        ->orWhere('slug', 'like', "%{$search}%"),
+                        ->whereLike('name', "%{$search}%")
+                        ->orWhereLike('slug', "%{$search}%"),
                 ),
             )
             ->when(

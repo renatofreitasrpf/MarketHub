@@ -12,7 +12,7 @@ use Illuminate\Validation\Rules\Password;
 
 class CreateAdministratorCommand extends Command
 {
-    protected $signature = 'markethub:admin:create';
+    protected $signature = 'markethub:admin:create {--bootstrap : Read credentials from environment variables}';
 
     protected $description = 'Create an administrator account without storing credentials in the repository.';
 
@@ -26,12 +26,14 @@ class CreateAdministratorCommand extends Command
             return self::FAILURE;
         }
 
-        $credentials = [
-            'name' => trim((string) $this->ask('Full name')),
-            'email' => Str::lower(trim((string) $this->ask('Email address'))),
-            'password' => (string) $this->secret('Password (minimum 12 characters)'),
-            'password_confirmation' => (string) $this->secret('Confirm password'),
-        ];
+        $credentials = $this->option('bootstrap')
+            ? $this->bootstrapCredentials()
+            : [
+                'name' => trim((string) $this->ask('Full name')),
+                'email' => Str::lower(trim((string) $this->ask('Email address'))),
+                'password' => (string) $this->secret('Password (minimum 12 characters)'),
+                'password_confirmation' => (string) $this->secret('Confirm password'),
+            ];
 
         $validator = Validator::make($credentials, [
             'name' => ['required', 'string', 'max:120'],
@@ -63,5 +65,20 @@ class CreateAdministratorCommand extends Command
         $this->info("Administrator account created for {$user->email}.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * @return array{name: string, email: string, password: string, password_confirmation: string}
+     */
+    private function bootstrapCredentials(): array
+    {
+        $password = (string) env('MARKETHUB_BOOTSTRAP_ADMIN_PASSWORD', '');
+
+        return [
+            'name' => trim((string) env('MARKETHUB_BOOTSTRAP_ADMIN_NAME', '')),
+            'email' => Str::lower(trim((string) env('MARKETHUB_BOOTSTRAP_ADMIN_EMAIL', ''))),
+            'password' => $password,
+            'password_confirmation' => $password,
+        ];
     }
 }
