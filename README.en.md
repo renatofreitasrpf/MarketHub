@@ -48,7 +48,7 @@ The storefront and store dashboard use the API URL in `VITE_API_BASE_URL`. Custo
 
 ## Status
 
-The storefront uses the API catalog; simulated online checkout, customer order history, and the store order queue are available. Staff can filter orders by status, review items and status history, and request transitions allowed by the API; the order queue is separate from the reports dashboard. The backend remains the source of truth for authorization and transitions. It uses SQLite locally; the API is running on Render Free + Neon Free and the storefront is published on GitHub Pages. The hosted store catalog still needs its initial bootstrap.
+The storefront uses the API catalog; simulated online checkout, customer order history, and the store order queue are available. Staff can filter orders by status, review items and status history, and request transitions allowed by the API; the order queue is separate from the reports dashboard. The operational dashboard also supports stock receipts with movement history. The backend remains the source of truth for authorization and transitions. It uses SQLite locally; the API is running on Render Free + Neon Free and the storefront is published on GitHub Pages.
 
 ## Deploy the API (Render + Neon)
 

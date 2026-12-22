@@ -47,6 +47,19 @@ const successfulPayloads: Record<string, unknown> = {
       low_stock_count: 1,
     },
   },
+  '/inventory?per_page=50': {
+    data: [
+      {
+        is_low_stock: true,
+        low_stock_threshold: '0.000',
+        on_hand: '0.000',
+        price: '5.00',
+        product: { id: 7, name: 'Banana prata', sku: 'BAN-007', unit: 'un' },
+        store_product_id: 8,
+      },
+    ],
+    meta: { current_page: 1, last_page: 1, total: 1 },
+  },
   '/activity?': {
     data: [
       {
@@ -190,6 +203,49 @@ describe('admin dashboard', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The provided credentials are incorrect.',
     )
+  })
+
+  it('records a stock receipt through the inventory API and shows the resulting balance', async () => {
+    const user = userEvent.setup()
+    const fetchMock = installFetchMock((url) =>
+      url.endsWith('/inventory/8/movements')
+        ? {
+            data: {
+              balance_after: '5.000',
+              product: { name: 'Banana prata', unit: 'un' },
+              quantity_delta: '5.000',
+            },
+          }
+        : undefined,
+    )
+    render(<AdminDashboard onBack={vi.fn()} />)
+
+    await user.type(screen.getByLabelText('E-mail'), 'manager@example.test')
+    await user.type(screen.getByLabelText('Senha'), 'example-password')
+    await user.click(screen.getByRole('button', { name: 'Entrar no painel' }))
+    await screen.findByRole('option', { name: /Banana prata/ })
+
+    await user.selectOptions(screen.getByLabelText('Produto'), '8')
+    await user.type(screen.getByLabelText('Quantidade'), '5')
+    await user.type(screen.getByLabelText('Referência (opcional)'), 'TESTE-MARKETHUB-001')
+    fetchMock.mockClear()
+    await user.click(screen.getByRole('button', { name: 'Registrar entrada' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Entrada registrada: 5 un de Banana prata. Saldo atual: 5 un.',
+    )
+    const movementRequest = fetchMock.mock.calls.find(
+      ([url]) => String(url).endsWith('/inventory/8/movements'),
+    )
+    expect(movementRequest?.[1]?.method).toBe('POST')
+    expect(new Headers(movementRequest?.[1]?.headers).get('Authorization')).toBe(
+      'Bearer test-token',
+    )
+    expect(JSON.parse(String(movementRequest?.[1]?.body))).toEqual({
+      type: 'receipt',
+      quantity_delta: '5',
+      reference: 'TESTE-MARKETHUB-001',
+    })
   })
 
   it('revokes the API token when signing out', async () => {

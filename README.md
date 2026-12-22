@@ -50,7 +50,7 @@ A vitrine e o painel da loja usam a URL configurada em `VITE_API_BASE_URL`. Clie
 
 ## Status
 
-A vitrine usa o catálogo da API; o checkout online simulado, o histórico de pedidos do cliente e a fila operacional da loja estão disponíveis. Funcionários podem filtrar pedidos por status, consultar itens e histórico, e solicitar transições permitidas pela API; o dashboard de pedidos funciona separadamente dos relatórios. O backend mantém autorização e transições como fonte de verdade. O backend usa SQLite localmente; a API está no Render Free + Neon Free e a vitrine está publicada no GitHub Pages. O catálogo da loja ainda precisa do bootstrap inicial no banco hospedado.
+A vitrine usa o catálogo da API; o checkout online simulado, o histórico de pedidos do cliente e a fila operacional da loja estão disponíveis. Funcionários podem filtrar pedidos por status, consultar itens e histórico, e solicitar transições permitidas pela API; o dashboard de pedidos funciona separadamente dos relatórios. O painel operacional também permite registrar entradas de estoque com histórico de movimentações. O backend mantém autorização e transições como fonte de verdade. O backend usa SQLite localmente; a API está no Render Free + Neon Free e a vitrine está publicada no GitHub Pages.
 
 ## Publicar a API (Render + Neon)
 
