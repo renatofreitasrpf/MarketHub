@@ -19,6 +19,13 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+    }
+
     public function test_customer_can_register_and_authenticate_without_receiving_staff_access(): void
     {
         $this->travelTo(now()->startOfSecond());
