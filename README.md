@@ -50,7 +50,7 @@ A vitrine e o painel da loja usam a URL configurada em `VITE_API_BASE_URL`. Clie
 
 ## Status
 
-A vitrine usa o catálogo da API; o checkout online simulado, o histórico de pedidos do cliente e a fila operacional da loja estão disponíveis. Funcionários podem filtrar pedidos por status, consultar itens e histórico, e solicitar transições permitidas pela API; o dashboard de pedidos funciona separadamente dos relatórios. O backend mantém autorização e transições como fonte de verdade. O backend usa SQLite localmente; a hospedagem selecionada é Render Free + Neon Free, ainda não provisionada.
+A vitrine usa o catálogo da API; o checkout online simulado, o histórico de pedidos do cliente e a fila operacional da loja estão disponíveis. Funcionários podem filtrar pedidos por status, consultar itens e histórico, e solicitar transições permitidas pela API; o dashboard de pedidos funciona separadamente dos relatórios. O backend mantém autorização e transições como fonte de verdade. O backend usa SQLite localmente; a API está no Render Free + Neon Free e a vitrine está publicada no GitHub Pages. O catálogo da loja ainda precisa do bootstrap inicial no banco hospedado.
 
 ## Publicar a API (Render + Neon)
 
@@ -73,8 +73,13 @@ depende de arquivos persistentes locais.
 4. O primeiro deploy executa as migrações e um hook inicial que semeia catálogo/
    permissões de demonstração e cria o administrador. Depois que o hook concluir
    com sucesso, remova essas três variáveis de bootstrap do Render.
-   O seeder não cria estoque: registre saldo pelo painel autorizado. O plano Free
-   não oferece Shell, por isso o hook é necessário para esse bootstrap.
+   Se uma loja já existente retornar erro de loja inexistente no catálogo, defina
+   `MARKETHUB_SEED_CATALOG=true` nas variáveis do Render e aplique um deploy. O
+   entrypoint executará somente o seeder idempotente do catálogo após as migrações;
+   confirme a rota `/api/v1/stores/mercado-central/products` e depois defina a
+   variável como `false` (ou remova-a) e aplique outro deploy. Esse modo não cria
+   permissões, administrador ou estoque. O seeder inicial não cria estoque:
+   registre saldo pelo painel autorizado. O plano Free não oferece Shell.
 5. Após o deploy, confirme `https://<servico>.onrender.com/api/health` e configure
    `APP_URL` com a URL HTTPS real.
 6. Configure no GitHub as Actions variables `VITE_API_BASE_URL` com
