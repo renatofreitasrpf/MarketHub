@@ -12,6 +12,7 @@ use App\Http\Controllers\EmployeeRoleController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\OperationalReportController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PosSaleController;
 use App\Http\Controllers\StoreCatalogOfferController;
 use App\Http\Controllers\StoreOrderOperationsController;
@@ -33,6 +34,12 @@ Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:login')
         ->name('login');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])
+        ->middleware('throttle:password-reset')
+        ->name('password.email');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])
+        ->middleware('throttle:password-reset')
+        ->name('password.update');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');

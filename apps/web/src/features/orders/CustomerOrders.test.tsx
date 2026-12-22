@@ -184,4 +184,16 @@ describe('customer order history', () => {
       screen.queryByText('Você ainda não fez pedidos.'),
     ).not.toBeInTheDocument()
   })
+
+  it('opens password recovery from the customer order login', async () => {
+    const user = userEvent.setup()
+    installOrdersMock()
+    render(<CustomerOrders onBack={vi.fn()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Esqueceu a senha?' }))
+
+    expect(
+      screen.getByRole('heading', { name: 'Recuperar senha' }),
+    ).toBeVisible()
+  })
 })

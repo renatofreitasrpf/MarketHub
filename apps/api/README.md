@@ -24,6 +24,7 @@ Run the API test suite with `php artisan test`. The current development setup us
 - `GET /api/health` returns the API health status.
 - `POST /api/v1/auth/register` creates a customer account and returns a Sanctum bearer token.
 - `POST /api/v1/auth/login` issues a token; `GET /api/v1/auth/me` returns the authenticated profile; `POST /api/v1/auth/logout` revokes the current token.
+- `POST /api/v1/auth/forgot-password` sends a time-limited reset link when the email is registered; `POST /api/v1/auth/reset-password` validates the token and sets a new password.
 - `PUT /api/v1/stores/{store}/employees/{user}/roles` assigns roles to an existing account when the caller has store-scoped `staff.manage`.
 - `GET /api/v1/stores/{store}/categories` lists active categories with products offered by that store.
 - `GET /api/v1/stores/{store}/products` lists active products and their store-specific prices.
@@ -51,7 +52,7 @@ The inventory listing accepts `search`, `low_stock`, and `per_page` (1–50, def
 
 Categories and product details are shared across stores and can only be changed with a global catalog grant. Store employees with a store-scoped grant can add an existing product to their store and manage only that offer's positive decimal-string price (up to two decimal places) and availability. Records are deactivated instead of hard-deleted.
 
-Public registration creates customers only; passwords must be at least 12 characters. Login is limited to five attempts per minute per email/IP, registration to three per minute per IP, and issued tokens expire after 30 days. Email verification and password recovery are not implemented yet.
+Public registration creates customers only; passwords must be at least 12 characters. Login is limited to five attempts per minute per email/IP, registration to three per minute per IP, password-reset requests to three per minute per email/IP, and issued tokens expire after 30 days. Reset links expire after 60 minutes; responses do not reveal whether an email is registered, and a successful reset revokes the account's existing Sanctum tokens. Configure `FRONTEND_URL` to the deployed React app and a real mail provider (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME`) before enabling recovery outside local development. The API returns HTTP 503 rather than logging reset tokens when the mailer is `log` or `array`, or the frontend URL is invalid or not HTTPS. The example `MAIL_MAILER=log` setting is for local development only.
 
 The access-control seeder defines `administrator`, `manager`, `stockkeeper`, and `attendant` roles with composable permissions. Role grants can be scoped to a store; callers may only assign roles whose permissions they already hold, and only callers with `staff.administer` can grant the administrator role. To bootstrap the first administrator, run `php artisan db:seed` and then `php artisan markethub:admin:create` in the API directory. The command prompts for credentials and no default administrator password is stored in the repository.
 
@@ -91,6 +92,7 @@ Execute os testes com `php artisan test`. O ambiente local atual usa SQLite; MyS
 - `GET /api/health` retorna o estado de saúde da API.
 - `POST /api/v1/auth/register` cria uma conta de cliente e retorna um token bearer do Sanctum.
 - `POST /api/v1/auth/login` emite um token; `GET /api/v1/auth/me` retorna o perfil autenticado; `POST /api/v1/auth/logout` revoga o token atual.
+- `POST /api/v1/auth/forgot-password` envia um link temporário quando o e-mail está cadastrado; `POST /api/v1/auth/reset-password` valida o token e define uma nova senha.
 - `PUT /api/v1/stores/{store}/employees/{user}/roles` atribui papéis a uma conta existente quando o solicitante tem `staff.manage` naquela loja.
 - `GET /api/v1/stores/{store}/categories` lista categorias ativas com produtos oferecidos pela loja.
 - `GET /api/v1/stores/{store}/products` lista produtos ativos e seus preços específicos da loja.
@@ -118,7 +120,7 @@ O inventário aceita `search`, `low_stock` e `per_page` (1 a 50, padrão 20). O 
 
 Categorias e dados-base de produtos são compartilhados entre lojas e só podem ser alterados com uma permissão global de catálogo. Funcionários com permissão por loja podem adicionar um produto existente e alterar somente o preço positivo em string decimal (até duas casas) e a disponibilidade daquela oferta. Os registros são desativados em vez de removidos permanentemente.
 
-O cadastro público cria somente contas de clientes; a senha deve ter ao menos 12 caracteres. O login é limitado a cinco tentativas por minuto por email/IP, o cadastro a três por minuto por IP e os tokens expiram após 30 dias. Verificação de email e recuperação de senha ainda não foram implementadas.
+O cadastro público cria somente contas de clientes; a senha deve ter ao menos 12 caracteres. O login é limitado a cinco tentativas por minuto por email/IP, o cadastro a três por minuto por IP, as solicitações de recuperação a três por minuto por email/IP e os tokens expiram após 30 dias. Os links expiram em 60 minutos; as respostas não revelam se um e-mail está cadastrado e uma redefinição bem-sucedida revoga os tokens Sanctum existentes. Configure `FRONTEND_URL` com a URL do React publicado e um provedor de e-mail real (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` e `MAIL_FROM_NAME`) antes de habilitar a recuperação fora do desenvolvimento local. A API retorna HTTP 503 em vez de registrar tokens quando o mailer é `log` ou `array`, ou a URL do frontend é inválida ou não usa HTTPS. A configuração de exemplo `MAIL_MAILER=log` deve ser usada apenas no desenvolvimento local.
 
 O seeder de controle de acesso define os papéis `administrator`, `manager`, `stockkeeper` e `attendant` com permissões combináveis. As atribuições podem ser limitadas a uma loja; o solicitante só pode conceder papéis cujas permissões já possui, e somente quem tem `staff.administer` pode conceder o papel de administrador. Para criar o primeiro administrador, execute `php artisan db:seed` e depois `php artisan markethub:admin:create` na pasta da API. O comando solicita as credenciais e nenhuma senha padrão de administrador fica no repositório.
 

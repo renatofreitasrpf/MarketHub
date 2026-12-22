@@ -54,6 +54,11 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'frontend_url' => env(
+        'FRONTEND_URL',
+        env('APP_ENV', 'production') === 'local' ? 'http://localhost:5173' : null,
+    ),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

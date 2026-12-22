@@ -12,6 +12,7 @@ import {
   type LoginResponse,
   type PaginatedResponse,
 } from '../../lib/api'
+import { PasswordRecoveryForm } from '../auth/PasswordRecovery'
 
 type CustomerOrdersProps = {
   onBack: () => void
@@ -26,6 +27,7 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [session, setSession] = useState<CustomerSession | null>(null)
+  const [isRecoveringPassword, setIsRecoveringPassword] = useState(false)
   const [orders, setOrders] = useState<CustomerOrder[]>([])
   const [page, setPage] = useState(1)
   const [lastPage, setLastPage] = useState(1)
@@ -195,54 +197,70 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
 
         {!session ? (
           <section className="mx-auto max-w-xl rounded-3xl border border-[#e7ebe4] bg-white p-6 shadow-sm sm:p-8">
-            <div className="mb-6 flex items-start gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#edf4eb] text-[#4d8c5f]">
-                <PackageCheck aria-hidden="true" size={20} />
-              </span>
-              <div>
-                <h2 className="text-lg font-semibold">Entre para ver seus pedidos</h2>
-                <p className="mt-1 text-sm leading-5 text-[#78877c]">
-                  Use o e-mail e a senha da sua conta de cliente.
+            {isRecoveringPassword ? (
+              <PasswordRecoveryForm
+                initialEmail={email}
+                onCancel={() => setIsRecoveringPassword(false)}
+              />
+            ) : (
+              <>
+                <div className="mb-6 flex items-start gap-3">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#edf4eb] text-[#4d8c5f]">
+                    <PackageCheck aria-hidden="true" size={20} />
+                  </span>
+                  <div>
+                    <h2 className="text-lg font-semibold">Entre para ver seus pedidos</h2>
+                    <p className="mt-1 text-sm leading-5 text-[#78877c]">
+                      Use o e-mail e a senha da sua conta de cliente.
+                    </p>
+                  </div>
+                </div>
+                <form
+                  className="space-y-4"
+                  onSubmit={(event) => void handleLogin(event)}
+                >
+                  <label className="block text-sm font-medium text-[#52655a]">
+                    E-mail
+                    <input
+                      autoComplete="email"
+                      className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
+                      onChange={(event) => setEmail(event.target.value)}
+                      required
+                      type="email"
+                      value={email}
+                    />
+                  </label>
+                  <label className="block text-sm font-medium text-[#52655a]">
+                    Senha
+                    <input
+                      autoComplete="current-password"
+                      className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
+                      onChange={(event) => setPassword(event.target.value)}
+                      required
+                      type="password"
+                      value={password}
+                    />
+                  </label>
+                  <button
+                    className="w-full rounded-xl bg-[#1c4434] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#285c45] disabled:cursor-not-allowed disabled:opacity-60"
+                    disabled={isAuthenticating}
+                    type="submit"
+                  >
+                    {isAuthenticating ? 'Conectando…' : 'Entrar'}
+                  </button>
+                </form>
+                <button
+                  className="mt-4 text-sm font-semibold text-[#285c45] transition hover:text-[#1c4434]"
+                  onClick={() => setIsRecoveringPassword(true)}
+                  type="button"
+                >
+                  Esqueceu a senha?
+                </button>
+                <p className="mt-5 text-xs leading-5 text-[#87938a]">
+                  Ainda não tem conta? Crie uma ao finalizar sua primeira compra.
                 </p>
-              </div>
-            </div>
-            <form
-              className="space-y-4"
-              onSubmit={(event) => void handleLogin(event)}
-            >
-              <label className="block text-sm font-medium text-[#52655a]">
-                E-mail
-                <input
-                  autoComplete="email"
-                  className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
-                  onChange={(event) => setEmail(event.target.value)}
-                  required
-                  type="email"
-                  value={email}
-                />
-              </label>
-              <label className="block text-sm font-medium text-[#52655a]">
-                Senha
-                <input
-                  autoComplete="current-password"
-                  className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                  type="password"
-                  value={password}
-                />
-              </label>
-              <button
-                className="w-full rounded-xl bg-[#1c4434] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#285c45] disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={isAuthenticating}
-                type="submit"
-              >
-                {isAuthenticating ? 'Conectando…' : 'Entrar'}
-              </button>
-            </form>
-            <p className="mt-5 text-xs leading-5 text-[#87938a]">
-              Ainda não tem conta? Crie uma ao finalizar sua primeira compra.
-            </p>
+              </>
+            )}
           </section>
         ) : (
           <section aria-label="Histórico de pedidos">

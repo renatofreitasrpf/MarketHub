@@ -25,6 +25,7 @@ import {
   type StoreInventoryItem,
   type TopProductsReport,
 } from '../../lib/api'
+import { PasswordRecoveryForm } from '../auth/PasswordRecovery'
 
 type AdminDashboardProps = {
   onBack: () => void
@@ -131,6 +132,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
   const defaultDates = dateInputDefaults()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [isRecoveringPassword, setIsRecoveringPassword] = useState(false)
   const [storeSlug, setStoreSlug] = useState(defaultStoreSlug)
   const [from, setFrom] = useState(defaultDates.from)
   const [to, setTo] = useState(defaultDates.to)
@@ -436,6 +438,13 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
 
         {!session ? (
           <section className="mx-auto max-w-xl rounded-3xl border border-[#e7ebe4] bg-white p-6 shadow-sm sm:p-8">
+            {isRecoveringPassword ? (
+              <PasswordRecoveryForm
+                initialEmail={email}
+                onCancel={() => setIsRecoveringPassword(false)}
+              />
+            ) : (
+              <>
             <div className="mb-6 flex items-start gap-3">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#edf4eb] text-[#4d8c5f]">
                 <Store aria-hidden="true" size={20} />
@@ -494,9 +503,18 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                 {isLoading ? 'Conectando…' : 'Entrar no painel'}
               </button>
             </form>
+            <button
+              className="mt-4 w-full text-sm font-semibold text-[#285c45] transition hover:text-[#1c4434]"
+              onClick={() => setIsRecoveringPassword(true)}
+              type="button"
+            >
+              Esqueceu a senha?
+            </button>
             <p className="mt-5 text-xs leading-5 text-[#87938a]">
               O token de acesso fica somente na memória desta página e é removido ao sair ou fechar a aba.
             </p>
+              </>
+            )}
           </section>
         ) : (
           <div className="space-y-6">
