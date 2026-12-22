@@ -44,11 +44,11 @@ php artisan serve
 
 To validate, run `npm test`, `npm run lint`, and `npm run build` from `apps/web`; run `php artisan test` from `apps/api`.
 
-The storefront and store dashboard use the API URL in `VITE_API_BASE_URL`. Customers can register or sign in, choose delivery or pickup, and place orders; the API validates stock and calculates prices and totals. Payment is simulated and no real charges are made. For GitHub Pages, configure the repository variables `VITE_API_BASE_URL` and `VITE_STORE_SLUG`; on the API, include the site origin in `FRONTEND_ORIGINS`. Tokens stay in browser memory only.
+The storefront and store dashboard use the API URL in `VITE_API_BASE_URL`. Customers can register or sign in, choose delivery or pickup, and place orders; the API validates stock and calculates prices and totals. Payment is simulated and no real charges are made. For GitHub Pages, configure the repository variables `VITE_API_BASE_URL` and `VITE_STORE_SLUG`; on the API, include the site origin in `FRONTEND_ORIGINS`. Tokens stay in browser memory only. Password recovery uses one-time email links; enable it on Render by configuring `FRONTEND_URL` and a real SMTP provider.
 
 ## Status
 
-The storefront uses the API catalog; simulated online checkout, customer order history, and the store order queue are available. Staff can filter orders by status, review items and status history, and request transitions allowed by the API; the order queue is separate from the reports dashboard. The operational dashboard also supports stock receipts with movement history. The backend remains the source of truth for authorization and transitions. It uses SQLite locally; the API is running on Render Free + Neon Free and the storefront is published on GitHub Pages.
+The storefront uses the API catalog; simulated online checkout, customer order history, email password recovery, and the store order queue are available. Password recovery sends links only when a real email provider is configured; production blocks the log mailer so reset tokens cannot be exposed in logs. Staff can filter orders by status, review items and status history, and request transitions allowed by the API; the order queue is separate from the reports dashboard. The operational dashboard also supports stock receipts with movement history. The backend remains the source of truth for authorization and transitions. It uses SQLite locally; the API is running on Render Free + Neon Free and the storefront is published on GitHub Pages.
 
 ## Deploy the API (Render + Neon)
 
@@ -86,7 +86,14 @@ migrations at startup. The container uses Render's `PORT`, sends logs to
    remove the three bootstrap variables.
 5. After deployment, check `https://<service>.onrender.com/api/health` and set
    `APP_URL` to the actual HTTPS URL.
-6. Set the GitHub Actions variables `VITE_API_BASE_URL` to
+6. To enable password recovery, set `FRONTEND_URL` to
+   `https://renatofreitasrpf.github.io/MarketHub/` and configure a real SMTP
+   provider in Render with `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`,
+   `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, and
+   `MAIL_FROM_NAME`. Keep `MAIL_PASSWORD` secret and do not use `log` or `array`
+   in production; the API blocks those mailers so reset links are not written to
+   logs. Reset links expire after 60 minutes.
+7. Set the GitHub Actions variables `VITE_API_BASE_URL` to
    `https://<service>.onrender.com/api/v1` and `VITE_STORE_SLUG` to
    `mercado-central`, then validate CORS, the catalog, and authenticated flows.
 

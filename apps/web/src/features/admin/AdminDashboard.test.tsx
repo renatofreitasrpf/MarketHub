@@ -205,6 +205,18 @@ describe('admin dashboard', () => {
     )
   })
 
+  it('opens password recovery from the employee login', async () => {
+    const user = userEvent.setup()
+    installFetchMock()
+    render(<AdminDashboard onBack={vi.fn()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Esqueceu a senha?' }))
+
+    expect(
+      screen.getByRole('heading', { name: 'Recuperar senha' }),
+    ).toBeVisible()
+  })
+
   it('records a stock receipt through the inventory API and shows the resulting balance', async () => {
     const user = userEvent.setup()
     const fetchMock = installFetchMock((url) =>

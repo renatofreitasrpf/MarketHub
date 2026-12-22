@@ -15,6 +15,7 @@ import { AdminDashboard } from './features/admin/AdminDashboard'
 import { OnlineCheckout } from './features/checkout/OnlineCheckout'
 import { ProductCard } from './features/catalog/ProductCard'
 import { CustomerOrders } from './features/orders/CustomerOrders'
+import { PasswordResetPage } from './features/auth/PasswordRecovery'
 import { StoreOrdersDashboard } from './features/store-orders/StoreOrdersDashboard'
 import { toProduct, type CartEntry, type Product } from './features/catalog/products'
 import {
@@ -25,7 +26,21 @@ import {
   type PaginatedResponse,
 } from './lib/api'
 
+type PasswordResetLink = {
+  email: string
+  token: string
+}
+
+function passwordResetLinkFromLocation(): PasswordResetLink | null {
+  const params = new URLSearchParams(window.location.search)
+  const email = params.get('email') ?? ''
+  const token = params.get('token') ?? ''
+
+  return email || token ? { email, token } : null
+}
+
 function App() {
+  const [passwordResetLink, setPasswordResetLink] = useState(passwordResetLinkFromLocation)
   const [activeView, setActiveView] = useState<
     'storefront' | 'admin' | 'orders' | 'store-orders'
   >('storefront')
@@ -171,6 +186,22 @@ function App() {
     })
   }
   const closeCart = useCallback(() => setIsCartOpen(false), [])
+
+  if (passwordResetLink) {
+    return (
+      <PasswordResetPage
+        email={passwordResetLink.email}
+        onBack={() => {
+          const url = new URL(window.location.href)
+          url.searchParams.delete('token')
+          url.searchParams.delete('email')
+          window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+          setPasswordResetLink(null)
+        }}
+        token={passwordResetLink.token}
+      />
+    )
+  }
 
   if (activeView === 'admin') {
     return <AdminDashboard onBack={() => setActiveView('storefront')} />

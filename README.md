@@ -46,11 +46,11 @@ php artisan serve
 
 Para validar, execute `npm test`, `npm run lint` e `npm run build` em `apps/web`; em `apps/api`, execute `php artisan test`.
 
-A vitrine e o painel da loja usam a URL configurada em `VITE_API_BASE_URL`. Clientes podem criar conta ou entrar, escolher entrega ou retirada e confirmar pedidos; a API valida estoque e calcula os preços e o total. O pagamento é simulado, sem cobrança real. Para o GitHub Pages, configure as variáveis de repositório `VITE_API_BASE_URL` e `VITE_STORE_SLUG`; na API, inclua a origem do site em `FRONTEND_ORIGINS`. Os tokens ficam somente na memória do navegador.
+A vitrine e o painel da loja usam a URL configurada em `VITE_API_BASE_URL`. Clientes podem criar conta ou entrar, escolher entrega ou retirada e confirmar pedidos; a API valida estoque e calcula os preços e o total. O pagamento é simulado, sem cobrança real. Para o GitHub Pages, configure as variáveis de repositório `VITE_API_BASE_URL` e `VITE_STORE_SLUG`; na API, inclua a origem do site em `FRONTEND_ORIGINS`. Os tokens ficam somente na memória do navegador. A recuperação de senha usa links de uso único por e-mail; para habilitá-la no Render, configure `FRONTEND_URL` e um provedor SMTP real.
 
 ## Status
 
-A vitrine usa o catálogo da API; o checkout online simulado, o histórico de pedidos do cliente e a fila operacional da loja estão disponíveis. Funcionários podem filtrar pedidos por status, consultar itens e histórico, e solicitar transições permitidas pela API; o dashboard de pedidos funciona separadamente dos relatórios. O painel operacional também permite registrar entradas de estoque com histórico de movimentações. O backend mantém autorização e transições como fonte de verdade. O backend usa SQLite localmente; a API está no Render Free + Neon Free e a vitrine está publicada no GitHub Pages.
+A vitrine usa o catálogo da API; o checkout online simulado, o histórico de pedidos do cliente, a recuperação de senha por e-mail e a fila operacional da loja estão disponíveis. A recuperação só envia links quando um provedor de e-mail real está configurado; em produção, o sistema bloqueia o mailer de log para não expor tokens nos logs. Funcionários podem filtrar pedidos por status, consultar itens e histórico, e solicitar transições permitidas pela API; o dashboard de pedidos funciona separadamente dos relatórios. O painel operacional também permite registrar entradas de estoque com histórico de movimentações. O backend mantém autorização e transições como fonte de verdade. O backend usa SQLite localmente; a API está no Render Free + Neon Free e a vitrine está publicada no GitHub Pages.
 
 ## Publicar a API (Render + Neon)
 
@@ -88,7 +88,14 @@ depende de arquivos persistentes locais.
    e remova as três variáveis de bootstrap.
 5. Após o deploy, confirme `https://<servico>.onrender.com/api/health` e configure
    `APP_URL` com a URL HTTPS real.
-6. Configure no GitHub as Actions variables `VITE_API_BASE_URL` com
+6. Para habilitar recuperação de senha, configure `FRONTEND_URL` com
+   `https://renatofreitasrpf.github.io/MarketHub/` e informe no Render os dados de
+   um provedor SMTP real: `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`,
+   `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` e
+   `MAIL_FROM_NAME`. Mantenha `MAIL_PASSWORD` como segredo e não use `log` ou
+   `array` em produção; a API bloqueia esses mailers para evitar que links de
+   redefinição apareçam nos logs. Os links expiram em 60 minutos.
+7. Configure no GitHub as Actions variables `VITE_API_BASE_URL` com
    `https://<servico>.onrender.com/api/v1` e `VITE_STORE_SLUG` com
    `mercado-central`; então valide CORS, catálogo e fluxos autenticados pelo site.
 

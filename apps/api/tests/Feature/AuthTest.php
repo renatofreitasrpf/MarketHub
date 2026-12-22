@@ -7,9 +7,12 @@ use App\Models\Role;
 use App\Models\Store;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -100,6 +103,139 @@ class AuthTest extends TestCase
             'email' => 'attempts@example.com',
             'password' => 'wrong-password',
         ])->assertTooManyRequests();
+    }
+
+    public function test_password_reset_request_uses_a_generic_response_and_sends_a_link(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'ada@example.com']);
+
+        $response = $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => ' ADA@EXAMPLE.COM ',
+        ]);
+
+        $response->assertOk()->assertExactJson([
+            'message' => 'Se houver uma conta com este endereço, enviaremos um link para redefinir a senha.',
+        ]);
+        Notification::assertSentTo($user, ResetPassword::class);
+
+        $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => 'missing@example.com',
+        ])->assertOk()->assertExactJson($response->json());
+    }
+
+    public function test_password_reset_requests_are_rate_limited_by_email_and_ip(): void
+    {
+        Notification::fake();
+
+        foreach (range(1, 3) as $attempt) {
+            $this->postJson('/api/v1/auth/forgot-password', [
+                'email' => 'missing@example.com',
+            ])->assertOk();
+        }
+
+        $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => 'missing@example.com',
+        ])->assertTooManyRequests();
+    }
+
+    public function test_password_reset_email_links_target_the_frontend_application(): void
+    {
+        Notification::fake();
+        config(['app.frontend_url' => 'https://renatofreitasrpf.github.io/MarketHub/']);
+        $user = User::factory()->create(['email' => 'ada@example.com']);
+
+        $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => $user->email,
+        ])->assertOk();
+
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user): bool {
+            $message = $notification->toMail($user);
+            $query = [];
+            parse_str((string) parse_url($message->actionUrl, PHP_URL_QUERY), $query);
+
+            return parse_url($message->actionUrl, PHP_URL_PATH) === '/MarketHub/'
+                && ($query['email'] ?? null) === $user->email
+                && is_string($query['token'] ?? null)
+                && $query['token'] !== '';
+        });
+    }
+
+    public function test_password_reset_updates_the_password_and_revokes_existing_tokens(): void
+    {
+        $user = User::factory()->create(['password' => 'OldStrongPassword2026']);
+        $firstToken = $user->createToken('browser')->plainTextToken;
+        $user->createToken('second-device');
+        $resetToken = Password::createToken($user);
+
+        $this->postJson('/api/v1/auth/reset-password', [
+            'email' => $user->email,
+            'token' => $resetToken,
+            'password' => 'NewStrongPassword2026',
+            'password_confirmation' => 'NewStrongPassword2026',
+        ])->assertOk()->assertExactJson([
+            'message' => 'Senha redefinida com sucesso. Faça login novamente.',
+        ]);
+
+        $this->assertTrue(Hash::check('NewStrongPassword2026', $user->fresh()->password));
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        $this->withToken($firstToken)
+            ->getJson('/api/v1/auth/me')
+            ->assertUnauthorized();
+    }
+
+    public function test_invalid_password_reset_tokens_return_a_generic_error(): void
+    {
+        User::factory()->create(['email' => 'ada@example.com']);
+
+        $this->postJson('/api/v1/auth/reset-password', [
+            'email' => 'ada@example.com',
+            'token' => 'invalid-token',
+            'password' => 'NewStrongPassword2026',
+            'password_confirmation' => 'NewStrongPassword2026',
+        ])->assertUnprocessable()->assertExactJson([
+            'message' => 'Não foi possível redefinir a senha. Solicite um novo link e tente novamente.',
+        ]);
+    }
+
+    public function test_production_does_not_log_password_reset_links(): void
+    {
+        Notification::fake();
+        config([
+            'app.env' => 'production',
+            'app.frontend_url' => 'https://renatofreitasrpf.github.io/MarketHub/',
+            'mail.default' => 'log',
+        ]);
+
+        $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => 'ada@example.com',
+        ])->assertServiceUnavailable()->assertExactJson([
+            'message' => 'A recuperação por e-mail está temporariamente indisponível.',
+        ]);
+
+        config([
+            'mail.default' => 'smtp',
+            'app.frontend_url' => 'http://renatofreitasrpf.github.io/MarketHub/',
+        ]);
+        $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => 'another@example.com',
+        ])->assertServiceUnavailable()->assertExactJson([
+            'message' => 'A recuperação por e-mail está temporariamente indisponível.',
+        ]);
+
+        config([
+            'mail.default' => 'failover',
+            'mail.mailers.failover.mailers' => ['smtp', 'log'],
+            'app.frontend_url' => 'https://renatofreitasrpf.github.io/MarketHub/',
+        ]);
+        $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => 'failover@example.com',
+        ])->assertServiceUnavailable()->assertExactJson([
+            'message' => 'A recuperação por e-mail está temporariamente indisponível.',
+        ]);
+
+        Notification::assertNothingSent();
     }
 
     public function test_registration_is_rate_limited_by_ip(): void

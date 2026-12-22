@@ -200,4 +200,24 @@ describe('online checkout', () => {
       screen.getByRole('heading', { name: 'Entrega ou retirada' }),
     ).toBeVisible()
   })
+
+  it('opens password recovery from the customer login step', async () => {
+    const user = userEvent.setup()
+    installCheckoutMock()
+    render(
+      <OnlineCheckout
+        entries={entries}
+        onBack={vi.fn()}
+        onComplete={vi.fn()}
+        onContinueShopping={vi.fn()}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Esqueceu a senha?' }))
+
+    expect(
+      screen.getByRole('heading', { name: 'Recuperar senha' }),
+    ).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Voltar para entrar' })).toBeVisible()
+  })
 })

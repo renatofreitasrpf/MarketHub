@@ -93,6 +93,7 @@ function installCatalogMock(
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  window.history.replaceState(null, '', '/')
 })
 
 describe('storefront catalog', () => {
@@ -272,6 +273,22 @@ describe('storefront catalog', () => {
     expect(
       screen.getByRole('heading', { name: 'Um pouco do que você ama' }),
     ).toBeVisible()
+  })
+
+  it('opens the password reset form from an email link', async () => {
+    installCatalogMock()
+    window.history.replaceState(
+      null,
+      '',
+      '/?email=customer%40example.test&token=reset-token',
+    )
+
+    render(<App />)
+
+    expect(
+      await screen.findByRole('heading', { name: 'Redefinir sua senha' }),
+    ).toBeVisible()
+    expect(screen.getByLabelText('E-mail')).toHaveValue('customer@example.test')
   })
 
   it('opens store order operations and returns to the storefront', async () => {

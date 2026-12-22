@@ -7,6 +7,7 @@ import {
   type LoginResponse,
   type OrderResponse,
 } from '../../lib/api'
+import { PasswordRecoveryForm } from '../auth/PasswordRecovery'
 import type { CartEntry } from '../catalog/products'
 
 type OnlineCheckoutProps = {
@@ -30,6 +31,7 @@ export function OnlineCheckout({
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
+  const [isRecoveringPassword, setIsRecoveringPassword] = useState(false)
   const [token, setToken] = useState('')
   const [customerName, setCustomerName] = useState('')
   const [fulfillmentMethod, setFulfillmentMethod] =
@@ -191,117 +193,133 @@ export function OnlineCheckout({
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
               <section className="rounded-3xl border border-[#e7ebe4] bg-white p-6 shadow-sm sm:p-8">
                 {!token ? (
-                  <>
-                    <div className="mb-6 flex rounded-xl bg-[#f4f6f2] p-1">
-                      <button
-                        aria-pressed={authMode === 'login'}
-                        className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
-                          authMode === 'login'
-                            ? 'bg-white text-[#1c4434] shadow-sm'
-                            : 'text-[#78877c]'
-                        }`}
-                        onClick={() => {
-                          setAuthMode('login')
-                          setError('')
-                        }}
-                        type="button"
+                  isRecoveringPassword ? (
+                    <PasswordRecoveryForm
+                      initialEmail={email}
+                      onCancel={() => setIsRecoveringPassword(false)}
+                    />
+                  ) : (
+                    <>
+                      <div className="mb-6 flex rounded-xl bg-[#f4f6f2] p-1">
+                        <button
+                          aria-pressed={authMode === 'login'}
+                          className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
+                            authMode === 'login'
+                              ? 'bg-white text-[#1c4434] shadow-sm'
+                              : 'text-[#78877c]'
+                          }`}
+                          onClick={() => {
+                            setAuthMode('login')
+                            setError('')
+                          }}
+                          type="button"
+                        >
+                          Entrar
+                        </button>
+                        <button
+                          aria-pressed={authMode === 'register'}
+                          className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
+                            authMode === 'register'
+                              ? 'bg-white text-[#1c4434] shadow-sm'
+                              : 'text-[#78877c]'
+                          }`}
+                          onClick={() => {
+                            setAuthMode('register')
+                            setError('')
+                          }}
+                          type="button"
+                        >
+                          Criar conta
+                        </button>
+                      </div>
+                      <form
+                        className="space-y-4"
+                        onSubmit={(event) => void handleAuthentication(event)}
                       >
-                        Entrar
-                      </button>
-                      <button
-                        aria-pressed={authMode === 'register'}
-                        className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
-                          authMode === 'register'
-                            ? 'bg-white text-[#1c4434] shadow-sm'
-                            : 'text-[#78877c]'
-                        }`}
-                        onClick={() => {
-                          setAuthMode('register')
-                          setError('')
-                        }}
-                        type="button"
-                      >
-                        Criar conta
-                      </button>
-                    </div>
-                    <form
-                      className="space-y-4"
-                      onSubmit={(event) => void handleAuthentication(event)}
-                    >
-                      {authMode === 'register' && (
+                        {authMode === 'register' && (
+                          <label className="block text-sm font-medium text-[#52655a]">
+                            Nome completo
+                            <input
+                              autoComplete="name"
+                              className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
+                              maxLength={120}
+                              onChange={(event) => setName(event.target.value)}
+                              required
+                              value={name}
+                            />
+                          </label>
+                        )}
                         <label className="block text-sm font-medium text-[#52655a]">
-                          Nome completo
+                          E-mail
                           <input
-                            autoComplete="name"
+                            autoFocus
+                            autoComplete="email"
                             className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
-                            maxLength={120}
-                            onChange={(event) => setName(event.target.value)}
+                            onChange={(event) => setEmail(event.target.value)}
                             required
-                            value={name}
+                            type="email"
+                            value={email}
                           />
                         </label>
-                      )}
-                      <label className="block text-sm font-medium text-[#52655a]">
-                        E-mail
-                        <input
-                          autoFocus
-                          autoComplete="email"
-                          className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
-                          onChange={(event) => setEmail(event.target.value)}
-                          required
-                          type="email"
-                          value={email}
-                        />
-                      </label>
-                      <label className="block text-sm font-medium text-[#52655a]">
-                        Senha
-                        <input
-                          autoComplete={
-                            authMode === 'register' ? 'new-password' : 'current-password'
-                          }
-                          className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
-                          minLength={authMode === 'register' ? 12 : undefined}
-                          onChange={(event) => setPassword(event.target.value)}
-                          required
-                          type="password"
-                          value={password}
-                        />
-                      </label>
-                      {authMode === 'register' && (
-                        <p className="mt-1 text-xs text-[#87938a]">
-                          Use pelo menos 12 caracteres.
-                        </p>
-                      )}
-                      {authMode === 'register' && (
                         <label className="block text-sm font-medium text-[#52655a]">
-                          Confirme a senha
+                          Senha
                           <input
-                            autoComplete="new-password"
+                            autoComplete={
+                              authMode === 'register' ? 'new-password' : 'current-password'
+                            }
                             className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
-                            minLength={12}
-                            onChange={(event) => setPasswordConfirmation(event.target.value)}
+                            minLength={authMode === 'register' ? 12 : undefined}
+                            onChange={(event) => setPassword(event.target.value)}
                             required
                             type="password"
-                            value={passwordConfirmation}
+                            value={password}
                           />
                         </label>
+                        {authMode === 'register' && (
+                          <p className="mt-1 text-xs text-[#87938a]">
+                            Use pelo menos 12 caracteres.
+                          </p>
+                        )}
+                        {authMode === 'register' && (
+                          <label className="block text-sm font-medium text-[#52655a]">
+                            Confirme a senha
+                            <input
+                              autoComplete="new-password"
+                              className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
+                              minLength={12}
+                              onChange={(event) => setPasswordConfirmation(event.target.value)}
+                              required
+                              type="password"
+                              value={passwordConfirmation}
+                            />
+                          </label>
+                        )}
+                        <button
+                          className="w-full rounded-xl bg-[#1c4434] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#285c45] disabled:cursor-not-allowed disabled:opacity-60"
+                          disabled={isSubmitting}
+                          type="submit"
+                        >
+                          {isSubmitting
+                            ? 'Conectando…'
+                            : authMode === 'register'
+                              ? 'Criar conta e continuar'
+                              : 'Entrar e continuar'}
+                        </button>
+                      </form>
+                      {authMode === 'login' && (
+                        <button
+                          className="mt-4 text-sm font-semibold text-[#285c45] transition hover:text-[#1c4434]"
+                          onClick={() => setIsRecoveringPassword(true)}
+                          type="button"
+                        >
+                          Esqueceu a senha?
+                        </button>
                       )}
-                      <button
-                        className="w-full rounded-xl bg-[#1c4434] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#285c45] disabled:cursor-not-allowed disabled:opacity-60"
-                        disabled={isSubmitting}
-                        type="submit"
-                      >
-                        {isSubmitting
-                          ? 'Conectando…'
-                          : authMode === 'register'
-                            ? 'Criar conta e continuar'
-                            : 'Entrar e continuar'}
-                      </button>
-                    </form>
-                    <p className="mt-5 text-xs leading-5 text-[#87938a]">
-                      A sessão fica somente na memória desta etapa. A conta de cliente não recebe permissões de funcionário.
-                    </p>
-                  </>
+                      <p className="mt-5 text-xs leading-5 text-[#87938a]">
+                        A sessão fica somente na memória desta etapa. A conta de cliente não recebe permissões de funcionário.
+                      </p>
+                    </>
+                  )
                 ) : (
                   <>
                     <h2 className="text-lg font-semibold">Como deseja receber?</h2>
