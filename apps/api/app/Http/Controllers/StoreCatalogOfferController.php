@@ -35,8 +35,8 @@ class StoreCatalogOfferController extends Controller
                 fn (Builder $query, string $search) => $query->whereHas(
                     'product',
                     fn (Builder $product) => $product
-                        ->where('name', 'like', "%{$search}%")
-                        ->orWhere('sku', 'like', "%{$search}%"),
+                        ->whereLike('name', "%{$search}%")
+                        ->orWhereLike('sku', "%{$search}%"),
                 ),
             )
             ->when(

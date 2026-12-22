@@ -35,8 +35,8 @@ class CatalogProductController extends Controller
                 $filters['search'] ?? null,
                 fn (Builder $query, string $search) => $query->where(
                     fn (Builder $products) => $products
-                        ->where('name', 'like', "%{$search}%")
-                        ->orWhere('sku', 'like', "%{$search}%"),
+                        ->whereLike('name', "%{$search}%")
+                        ->orWhereLike('sku', "%{$search}%"),
                 ),
             )
             ->when(
