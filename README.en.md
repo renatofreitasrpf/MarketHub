@@ -48,7 +48,7 @@ The storefront and store dashboard use the API URL in `VITE_API_BASE_URL`. Custo
 
 ## Status
 
-The storefront uses the API catalog; simulated online checkout, customer order history, and the store order queue are available. Staff can filter orders by status, review items and status history, and request transitions allowed by the API; the order queue is separate from the reports dashboard. The backend remains the source of truth for authorization and transitions. It uses SQLite locally; the selected hosting is Render Free + Neon Free and has not been provisioned.
+The storefront uses the API catalog; simulated online checkout, customer order history, and the store order queue are available. Staff can filter orders by status, review items and status history, and request transitions allowed by the API; the order queue is separate from the reports dashboard. The backend remains the source of truth for authorization and transitions. It uses SQLite locally; the API is running on Render Free + Neon Free and the storefront is published on GitHub Pages. The hosted store catalog still needs its initial bootstrap.
 
 ## Deploy the API (Render + Neon)
 
@@ -70,9 +70,14 @@ migrations at startup. The container uses Render's `PORT`, sends logs to
    corresponding secret. Never commit these values.
 4. The first deploy runs migrations and an initial hook that seeds demo catalog/
    permissions and creates the administrator. After the hook succeeds, remove
-   all three bootstrap variables from Render. The seeder
-   does not create inventory: record stock through the authorized UI. The Free
-   plan has no Shell access, so the hook is required for initial setup.
+   all three bootstrap variables from Render. If an existing store returns a
+   missing-store error from the catalog, set `MARKETHUB_SEED_CATALOG=true` in
+   Render's environment and deploy. The entrypoint then runs only the idempotent
+   catalog seeder after migrations; verify
+   `/api/v1/stores/mercado-central/products`, then set the variable to `false`
+   (or remove it) and deploy again. This mode does not create permissions, an
+   administrator, or inventory. The initial seeder does not create inventory:
+   record stock through the authorized UI. The Free plan has no Shell access.
 5. After deployment, check `https://<service>.onrender.com/api/health` and set
    `APP_URL` to the actual HTTPS URL.
 6. Set the GitHub Actions variables `VITE_API_BASE_URL` to

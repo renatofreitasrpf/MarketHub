@@ -15,4 +15,8 @@ sed "s/{{PORT}}/$port/g" /etc/apache2/sites-available/000-default.conf.template 
 
 su -s /bin/sh www-data -c 'php artisan migrate --force'
 
+if [ "${MARKETHUB_SEED_CATALOG:-false}" = "true" ]; then
+    su -s /bin/sh www-data -c 'php artisan db:seed --class=CatalogSeeder --force'
+fi
+
 exec apache2-foreground
