@@ -17,9 +17,12 @@ import {
   defaultStoreSlug,
   requestJson,
   type ActivityFeed,
+  type InventoryMovementResponse,
   type InventoryReport,
   type LoginResponse,
+  type PaginatedResponse,
   type SalesReport,
+  type StoreInventoryItem,
   type TopProductsReport,
 } from '../../lib/api'
 
@@ -135,6 +138,15 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
   const [cashierId, setCashierId] = useState('')
   const [session, setSession] = useState<{ token: string; name: string } | null>(null)
   const [dashboard, setDashboard] = useState<DashboardData | null>(null)
+  const [inventoryItems, setInventoryItems] = useState<StoreInventoryItem[]>([])
+  const [selectedInventoryProductId, setSelectedInventoryProductId] = useState('')
+  const [receiptQuantity, setReceiptQuantity] = useState('')
+  const [receiptReference, setReceiptReference] = useState('')
+  const [inventoryError, setInventoryError] = useState('')
+  const [receiptError, setReceiptError] = useState('')
+  const [receiptSuccess, setReceiptSuccess] = useState('')
+  const [isLoadingInventory, setIsLoadingInventory] = useState(false)
+  const [isRecordingReceipt, setIsRecordingReceipt] = useState(false)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
@@ -203,6 +215,32 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
     }
   }
 
+  const loadInventoryItems = async (token: string, slug: string) => {
+    setInventoryError('')
+    setIsLoadingInventory(true)
+
+    try {
+      const inventory = await requestJson<PaginatedResponse<StoreInventoryItem>>(
+        `/stores/${encodeURIComponent(slug)}/inventory?per_page=50`,
+        { token },
+      )
+      setInventoryItems(inventory.data)
+      setSelectedInventoryProductId((current) =>
+        inventory.data.some((item) => String(item.store_product_id) === current)
+          ? current
+          : String(inventory.data[0]?.store_product_id ?? ''),
+      )
+    } catch (requestError) {
+      setInventoryError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível carregar os produtos para movimentação.',
+      )
+    } finally {
+      setIsLoadingInventory(false)
+    }
+  }
+
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError('')
@@ -215,14 +253,17 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
       })
       setSession({ token: result.access_token, name: result.user.name })
       setPassword('')
-      await loadDashboard(
-        result.access_token,
-        storeSlug.trim(),
-        from,
-        to,
-        channel,
-        cashierId,
-      )
+      await Promise.all([
+        loadDashboard(
+          result.access_token,
+          storeSlug.trim(),
+          from,
+          to,
+          channel,
+          cashierId,
+        ),
+        loadInventoryItems(result.access_token, storeSlug.trim()),
+      ])
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -247,10 +288,70 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
     }
   }
 
+  const handleInventoryReceipt = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!session) {
+      return
+    }
+
+    const storeProductId = Number(selectedInventoryProductId)
+    if (!Number.isSafeInteger(storeProductId) || storeProductId < 1) {
+      setReceiptError('Selecione um produto para registrar a entrada.')
+      return
+    }
+
+    setReceiptError('')
+    setReceiptSuccess('')
+    setIsRecordingReceipt(true)
+
+    try {
+      const storePath = `/stores/${encodeURIComponent(storeSlug.trim())}`
+      const movement = await requestJson<InventoryMovementResponse>(
+        `${storePath}/inventory/${storeProductId}/movements`,
+        {
+          method: 'POST',
+          token: session.token,
+          body: {
+            type: 'receipt',
+            quantity_delta: receiptQuantity.trim(),
+            ...(receiptReference.trim()
+              ? { reference: receiptReference.trim() }
+              : {}),
+          },
+        },
+      )
+
+      setReceiptSuccess(
+        `Entrada registrada: ${formatQuantity(movement.data.quantity_delta)} ${movement.data.product.unit} de ${movement.data.product.name}. Saldo atual: ${formatQuantity(movement.data.balance_after)} ${movement.data.product.unit}.`,
+      )
+      setReceiptQuantity('')
+      setReceiptReference('')
+      await Promise.all([
+        loadInventoryItems(session.token, storeSlug.trim()),
+        loadDashboard(session.token, storeSlug.trim(), from, to, channel, cashierId),
+      ])
+    } catch (requestError) {
+      setReceiptError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível registrar a entrada de estoque.',
+      )
+    } finally {
+      setIsRecordingReceipt(false)
+    }
+  }
+
   const handleLogout = async () => {
     const activeToken = session?.token
     setSession(null)
     setDashboard(null)
+    setInventoryItems([])
+    setSelectedInventoryProductId('')
+    setReceiptQuantity('')
+    setReceiptReference('')
+    setInventoryError('')
+    setReceiptError('')
+    setReceiptSuccess('')
     setPassword('')
 
     if (activeToken) {
@@ -597,6 +698,99 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                       <EmptyState>Nenhum alerta de estoque no momento.</EmptyState>
                     )}
                   </article>
+                </section>
+
+                <section
+                  aria-labelledby="inventory-receipt-heading"
+                  className="overflow-hidden rounded-2xl border border-[#e7ebe4] bg-white shadow-sm"
+                >
+                  <div className="flex items-center gap-2 border-b border-[#eef1eb] px-5 py-4">
+                    <Boxes aria-hidden="true" className="text-[#4d8c5f]" size={18} />
+                    <div>
+                      <h2 className="font-semibold" id="inventory-receipt-heading">
+                        Registrar entrada de estoque
+                      </h2>
+                      <p className="mt-1 text-xs text-[#87938a]">
+                        A movimentação será registrada no histórico da equipe.
+                      </p>
+                    </div>
+                  </div>
+
+                  {inventoryError && (
+                    <p className="px-5 pt-4 text-sm text-[#8b3d34]" role="alert">
+                      {inventoryError}
+                    </p>
+                  )}
+                  {receiptError && (
+                    <p className="px-5 pt-4 text-sm text-[#8b3d34]" role="alert">
+                      {receiptError}
+                    </p>
+                  )}
+                  {receiptSuccess && (
+                    <p className="px-5 pt-4 text-sm font-medium text-[#285c45]" role="status">
+                      {receiptSuccess}
+                    </p>
+                  )}
+
+                  <form
+                    className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
+                    onSubmit={handleInventoryReceipt}
+                  >
+                    <label className="text-xs font-semibold text-[#68796e]">
+                      Produto
+                      <select
+                        className="mt-1.5 w-full rounded-xl border border-[#dfe7df] bg-white px-3 py-2.5 text-sm text-[#18362b]"
+                        disabled={isLoadingInventory || inventoryItems.length === 0}
+                        onChange={(event) => setSelectedInventoryProductId(event.target.value)}
+                        required
+                        value={selectedInventoryProductId}
+                      >
+                        {inventoryItems.length === 0 && (
+                          <option value="">
+                            {isLoadingInventory ? 'Carregando produtos…' : 'Nenhum produto disponível'}
+                          </option>
+                        )}
+                        {inventoryItems.map((item) => (
+                          <option key={item.store_product_id} value={item.store_product_id}>
+                            {item.product.name} · {item.product.sku} · {formatQuantity(item.on_hand)} {item.product.unit}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="text-xs font-semibold text-[#68796e]">
+                      Quantidade
+                      <input
+                        className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3 py-2.5 text-sm text-[#18362b]"
+                        min="0.001"
+                        onChange={(event) => setReceiptQuantity(event.target.value)}
+                        required
+                        step="0.001"
+                        type="number"
+                        value={receiptQuantity}
+                      />
+                    </label>
+                    <label className="text-xs font-semibold text-[#68796e]">
+                      Referência (opcional)
+                      <input
+                        className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3 py-2.5 text-sm text-[#18362b]"
+                        maxLength={128}
+                        onChange={(event) => setReceiptReference(event.target.value)}
+                        value={receiptReference}
+                      />
+                    </label>
+                    <button
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1c4434] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#285c45] disabled:cursor-not-allowed disabled:opacity-60"
+                      disabled={
+                        isLoading ||
+                        isLoadingInventory ||
+                        isRecordingReceipt ||
+                        inventoryItems.length === 0
+                      }
+                      type="submit"
+                    >
+                      {isRecordingReceipt ? 'Registrando…' : 'Registrar entrada'}
+                    </button>
+                  </form>
                 </section>
 
                 <section className="overflow-hidden rounded-2xl border border-[#e7ebe4] bg-white shadow-sm">

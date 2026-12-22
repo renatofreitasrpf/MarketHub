@@ -170,6 +170,31 @@ export interface PaginatedResponse<T> {
   }
 }
 
+export interface StoreInventoryItem {
+  is_low_stock: boolean
+  low_stock_threshold: string
+  on_hand: string
+  price: string
+  product: {
+    id: number
+    name: string
+    sku: string
+    unit: string
+  }
+  store_product_id: number
+}
+
+export interface InventoryMovementResponse {
+  data: {
+    balance_after: string
+    product: {
+      name: string
+      unit: string
+    }
+    quantity_delta: string
+  }
+}
+
 export interface SalesReport {
   data: {
     channels: Record<'online' | 'pos', { revenue: string; transactions: number }>
