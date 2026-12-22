@@ -12,7 +12,7 @@ The first release targets one store while keeping the domain ready to support mo
 
 - **Web:** React, TypeScript, and Tailwind CSS
 - **API:** PHP and Laravel, with Laravel Sanctum for authentication
-- **Data:** MySQL
+- **Data:** PostgreSQL on Neon for hosting; SQLite for local development
 - **Quality:** Pest or PHPUnit for the API, frontend tests, and GitHub Actions
 - **Local development:** Docker
 - **Hosting:** static frontend on GitHub Pages; API and database hosted separately
@@ -48,6 +48,40 @@ The storefront and store dashboard use the API URL in `VITE_API_BASE_URL`. Custo
 
 ## Status
 
-The storefront uses the API catalog; simulated online checkout, customer order history, and the store order queue are available. Staff can filter orders by status, review items and status history, and request transitions allowed by the API; the order queue is separate from the reports dashboard. The backend remains the source of truth for authorization and transitions. It currently uses SQLite locally; MySQL/Docker is not configured yet.
+The storefront uses the API catalog; simulated online checkout, customer order history, and the store order queue are available. Staff can filter orders by status, review items and status history, and request transitions allowed by the API; the order queue is separate from the reports dashboard. The backend remains the source of truth for authorization and transitions. It uses SQLite locally; the selected hosting is Render Free + Neon Free and has not been provisioned.
+
+## Deploy the API (Render + Neon)
+
+The root `render.yaml` configures the Laravel API as a Docker web service on
+Render's Free plan, using an external PostgreSQL database, a health check, and
+migrations at startup. The container uses Render's `PORT`, sends logs to
+`stderr`, and does not rely on persistent local files.
+
+1. Treat this free environment as a demo/staging environment, not production:
+   use fictional data only and do not store real customer data.
+2. Create a Neon Free PostgreSQL project, preferably in the same region as the
+   Render service, and copy its connection string with `sslmode=require`.
+3. In Render, create a Blueprint connected to this repository and select
+   `render.yaml`. Enter the Neon connection string as the secret `DB_URL` and
+   provide the `MARKETHUB_BOOTSTRAP_ADMIN_NAME`,
+   `MARKETHUB_BOOTSTRAP_ADMIN_EMAIL`, and `MARKETHUB_BOOTSTRAP_ADMIN_PASSWORD`
+   secrets. Generate a Laravel-compatible `APP_KEY` by running
+   `php artisan key:generate --show` from `apps/api` and enter it as the
+   corresponding secret. Never commit these values.
+4. The first deploy runs migrations and an initial hook that seeds demo catalog/
+   permissions and creates the administrator. After the hook succeeds, remove
+   all three bootstrap variables from Render. The seeder
+   does not create inventory: record stock through the authorized UI. The Free
+   plan has no Shell access, so the hook is required for initial setup.
+5. After deployment, check `https://<service>.onrender.com/api/health` and set
+   `APP_URL` to the actual HTTPS URL.
+6. Set the GitHub Actions variables `VITE_API_BASE_URL` to
+   `https://<service>.onrender.com/api/v1` and `VITE_STORE_SLUG` to
+   `mercado-central`, then validate CORS, the catalog, and authenticated flows.
+
+Free services can suspend or reduce availability: Render spins down after
+15 minutes without traffic and Neon scales the database to zero after
+inactivity. The first request may be slow; the free plan is not production
+hosting with guaranteed availability.
 
 [Leia em português](README.md).

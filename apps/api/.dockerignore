@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.git
+.phpunit.cache
+database/*.sqlite
+database/*.sqlite-*
+tests
+vendor
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*

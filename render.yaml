@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: markethub-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: ./apps/api
+    healthCheckPath: /api/health
+    initialDeployHook: "php artisan db:seed --force && php artisan markethub:admin:create --bootstrap"
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        sync: false
+      - key: DB_SSLMODE
+        value: require
+      - key: FRONTEND_ORIGINS
+        value: https://renatofreitasrpf.github.io
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: info
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: MARKETHUB_BOOTSTRAP_ADMIN_NAME
+        sync: false
+      - key: MARKETHUB_BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: MARKETHUB_BOOTSTRAP_ADMIN_PASSWORD
+        sync: false

@@ -227,4 +227,34 @@ class AuthTest extends TestCase
         $this->assertTrue($administrator->hasPermissionTo('staff.administer'));
         $this->assertTrue(Gate::forUser($administrator)->allows('staff.administer'));
     }
+
+    public function test_bootstrap_command_creates_an_admin_from_environment_without_prompts(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+
+        $credentials = [
+            'MARKETHUB_BOOTSTRAP_ADMIN_NAME' => 'Ada Administrator',
+            'MARKETHUB_BOOTSTRAP_ADMIN_EMAIL' => 'ADMIN@example.com',
+            'MARKETHUB_BOOTSTRAP_ADMIN_PASSWORD' => 'StrongAdminPassword2026',
+        ];
+
+        foreach ($credentials as $key => $value) {
+            $_ENV[$key] = $value;
+            $_SERVER[$key] = $value;
+        }
+
+        try {
+            $this->artisan('markethub:admin:create', ['--bootstrap' => true])
+                ->assertSuccessful();
+        } finally {
+            foreach (array_keys($credentials) as $key) {
+                unset($_ENV[$key], $_SERVER[$key]);
+            }
+        }
+
+        $administrator = User::query()->where('email', 'admin@example.com')->firstOrFail();
+
+        $this->assertTrue(Hash::check('StrongAdminPassword2026', $administrator->password));
+        $this->assertTrue($administrator->hasRole('administrator'));
+    }
 }
