@@ -246,6 +246,8 @@ class AuthTest extends TestCase
         try {
             $this->artisan('markethub:admin:create', ['--bootstrap' => true])
                 ->assertSuccessful();
+            $this->artisan('markethub:admin:create', ['--bootstrap' => true])
+                ->assertSuccessful();
         } finally {
             foreach (array_keys($credentials) as $key) {
                 unset($_ENV[$key], $_SERVER[$key]);
@@ -256,5 +258,6 @@ class AuthTest extends TestCase
 
         $this->assertTrue(Hash::check('StrongAdminPassword2026', $administrator->password));
         $this->assertTrue($administrator->hasRole('administrator'));
+        $this->assertDatabaseCount('users', 1);
     }
 }

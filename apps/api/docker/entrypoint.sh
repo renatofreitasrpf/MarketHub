@@ -19,4 +19,9 @@ if [ "${MARKETHUB_SEED_CATALOG:-false}" = "true" ]; then
     su -s /bin/sh www-data -c 'php artisan db:seed --class=CatalogSeeder --force'
 fi
 
+if [ "${MARKETHUB_BOOTSTRAP_ADMIN_ON_START:-false}" = "true" ]; then
+    su -s /bin/sh www-data -c 'php artisan db:seed --class=AccessControlSeeder --force'
+    su -s /bin/sh www-data -c 'php artisan markethub:admin:create --bootstrap'
+fi
+
 exec apache2-foreground

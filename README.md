@@ -80,6 +80,12 @@ depende de arquivos persistentes locais.
    variável como `false` (ou remova-a) e aplique outro deploy. Esse modo não cria
    permissões, administrador ou estoque. O seeder inicial não cria estoque:
    registre saldo pelo painel autorizado. O plano Free não oferece Shell.
+   Se não houver administrador para entrar no painel, informe no Render um nome,
+   um e-mail novo (ainda não cadastrado) e uma senha de pelo menos 12 caracteres
+   nas variáveis `MARKETHUB_BOOTSTRAP_ADMIN_*`; defina
+   `MARKETHUB_BOOTSTRAP_ADMIN_ON_START=true` e aplique um deploy. Após confirmar
+   que o painel aceita a conta, defina o sinalizador como `false` (ou remova-o)
+   e remova as três variáveis de bootstrap.
 5. Após o deploy, confirme `https://<servico>.onrender.com/api/health` e configure
    `APP_URL` com a URL HTTPS real.
 6. Configure no GitHub as Actions variables `VITE_API_BASE_URL` com

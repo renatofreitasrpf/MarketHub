@@ -78,6 +78,12 @@ migrations at startup. The container uses Render's `PORT`, sends logs to
    (or remove it) and deploy again. This mode does not create permissions, an
    administrator, or inventory. The initial seeder does not create inventory:
    record stock through the authorized UI. The Free plan has no Shell access.
+   If no administrator can access the store panel, set a name, a new unused
+   email, and a password of at least 12 characters in Render's
+   `MARKETHUB_BOOTSTRAP_ADMIN_*` variables; set
+   `MARKETHUB_BOOTSTRAP_ADMIN_ON_START=true` and deploy. After confirming the
+   account can access the panel, set the flag to `false` (or remove it) and
+   remove the three bootstrap variables.
 5. After deployment, check `https://<service>.onrender.com/api/health` and set
    `APP_URL` to the actual HTTPS URL.
 6. Set the GitHub Actions variables `VITE_API_BASE_URL` to

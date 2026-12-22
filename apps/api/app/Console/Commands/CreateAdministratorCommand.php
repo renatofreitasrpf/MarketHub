@@ -35,6 +35,18 @@ class CreateAdministratorCommand extends Command
                 'password_confirmation' => (string) $this->secret('Confirm password'),
             ];
 
+        if ($this->option('bootstrap')) {
+            $existingAdministrator = User::query()
+                ->where('email', $credentials['email'])
+                ->first();
+
+            if ($existingAdministrator?->hasRole('administrator')) {
+                $this->info('Administrator bootstrap already completed.');
+
+                return self::SUCCESS;
+            }
+        }
+
         $validator = Validator::make($credentials, [
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
