@@ -1,7 +1,7 @@
 FROM php:8.4-apache
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libicu-dev libonig-dev libpq-dev \
+    && apt-get install -y --no-install-recommends libicu-dev libonig-dev libpq-dev unzip \
     && docker-php-ext-install -j"$(nproc)" bcmath intl mbstring opcache pdo_pgsql \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
