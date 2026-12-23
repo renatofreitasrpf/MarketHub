@@ -20,8 +20,10 @@ import {
   type InventoryMovementResponse,
   type InventoryReport,
   type LoginResponse,
+  type ManageableProduct,
   type PaginatedResponse,
   type SalesReport,
+  type StoreCatalogOffer,
   type StoreInventoryItem,
   type TopProductsReport,
 } from '../../lib/api'
@@ -140,6 +142,16 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
   const [cashierId, setCashierId] = useState('')
   const [session, setSession] = useState<{ token: string; name: string } | null>(null)
   const [dashboard, setDashboard] = useState<DashboardData | null>(null)
+  const [catalogOffers, setCatalogOffers] = useState<StoreCatalogOffer[]>([])
+  const [manageableProducts, setManageableProducts] = useState<ManageableProduct[]>([])
+  const [selectedCatalogProductId, setSelectedCatalogProductId] = useState('')
+  const [offerPrice, setOfferPrice] = useState('')
+  const [catalogError, setCatalogError] = useState('')
+  const [catalogSuccess, setCatalogSuccess] = useState('')
+  const [catalogPriceEdits, setCatalogPriceEdits] = useState<Record<number, string>>({})
+  const [updatingOfferId, setUpdatingOfferId] = useState<number | null>(null)
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState(false)
+  const [isSavingOffer, setIsSavingOffer] = useState(false)
   const [inventoryItems, setInventoryItems] = useState<StoreInventoryItem[]>([])
   const [selectedInventoryProductId, setSelectedInventoryProductId] = useState('')
   const [receiptQuantity, setReceiptQuantity] = useState('')
@@ -243,6 +255,49 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
     }
   }
 
+  const loadCatalog = async (token: string, slug: string) => {
+    setCatalogError('')
+    setIsLoadingCatalog(true)
+
+    try {
+      const storePath = `/stores/${encodeURIComponent(slug)}`
+      const offers = await requestJson<PaginatedResponse<StoreCatalogOffer>>(
+        `${storePath}/catalog/offers?per_page=50`,
+        { token },
+      )
+      setCatalogOffers(offers.data)
+      setCatalogPriceEdits(
+        Object.fromEntries(offers.data.map((offer) => [offer.id, offer.price])),
+      )
+
+      try {
+        const products = await requestJson<PaginatedResponse<ManageableProduct>>(
+          '/admin/products?is_active=true&per_page=50',
+          { token },
+        )
+        setManageableProducts(products.data)
+        setSelectedCatalogProductId((current) => {
+          const availableProduct = products.data.find(
+            (product) => !offers.data.some((offer) => offer.product.id === product.id),
+          )
+          return products.data.some((product) => String(product.id) === current)
+            ? current
+            : String(availableProduct?.id ?? '')
+        })
+      } catch {
+        setManageableProducts([])
+      }
+    } catch (requestError) {
+      setCatalogError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível carregar o catálogo da loja.',
+      )
+    } finally {
+      setIsLoadingCatalog(false)
+    }
+  }
+
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError('')
@@ -264,6 +319,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
           channel,
           cashierId,
         ),
+        loadCatalog(result.access_token, storeSlug.trim()),
         loadInventoryItems(result.access_token, storeSlug.trim()),
       ])
     } catch (requestError) {
@@ -287,6 +343,80 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
         channel,
         cashierId,
       )
+    }
+  }
+
+  const handleAddCatalogOffer = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!session) {
+      return
+    }
+
+    setCatalogError('')
+    setCatalogSuccess('')
+    setIsSavingOffer(true)
+
+    try {
+      await requestJson<StoreCatalogOffer>(
+        `/stores/${encodeURIComponent(storeSlug.trim())}/catalog/offers`,
+        {
+          method: 'POST',
+          token: session.token,
+          body: {
+            product_id: Number(selectedCatalogProductId),
+            price: offerPrice.trim(),
+            is_active: true,
+          },
+        },
+      )
+      setOfferPrice('')
+      setCatalogSuccess('Oferta adicionada ao catálogo da loja.')
+      await loadCatalog(session.token, storeSlug.trim())
+    } catch (requestError) {
+      setCatalogError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível adicionar a oferta.',
+      )
+    } finally {
+      setIsSavingOffer(false)
+    }
+  }
+
+  const handleUpdateCatalogOffer = async (
+    offer: StoreCatalogOffer,
+    isActiveOverride?: boolean,
+  ) => {
+    if (!session) {
+      return
+    }
+
+    setCatalogError('')
+    setCatalogSuccess('')
+    setUpdatingOfferId(offer.id)
+
+    try {
+      await requestJson<StoreCatalogOffer>(
+        `/stores/${encodeURIComponent(storeSlug.trim())}/catalog/offers/${offer.id}`,
+        {
+          method: 'PATCH',
+          token: session.token,
+          body: {
+            price: catalogPriceEdits[offer.id]?.trim() || offer.price,
+            is_active: isActiveOverride ?? offer.is_active,
+          },
+        },
+      )
+      setCatalogSuccess('Oferta atualizada.')
+      await loadCatalog(session.token, storeSlug.trim())
+    } catch (requestError) {
+      setCatalogError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível atualizar a oferta.',
+      )
+    } finally {
+      setUpdatingOfferId(null)
     }
   }
 
@@ -716,6 +846,153 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                       <EmptyState>Nenhum alerta de estoque no momento.</EmptyState>
                     )}
                   </article>
+                </section>
+
+                <section
+                  aria-labelledby="catalog-heading"
+                  className="overflow-hidden rounded-2xl border border-[#e7ebe4] bg-white shadow-sm"
+                >
+                  <div className="flex items-center justify-between gap-3 border-b border-[#eef1eb] px-5 py-4">
+                    <div className="flex items-center gap-2">
+                      <ShoppingBag aria-hidden="true" className="text-[#4d8c5f]" size={18} />
+                      <h2 className="font-semibold" id="catalog-heading">
+                        Gestão do catálogo e ofertas
+                      </h2>
+                    </div>
+                    {isLoadingCatalog && (
+                      <span className="text-xs text-[#87938a]">Carregando…</span>
+                    )}
+                  </div>
+
+                  {catalogError && (
+                    <p className="px-5 pt-4 text-sm text-[#8b3d34]" role="alert">
+                      {catalogError}
+                    </p>
+                  )}
+                  {catalogSuccess && (
+                    <p className="px-5 pt-4 text-sm font-medium text-[#285c45]" role="status">
+                      {catalogSuccess}
+                    </p>
+                  )}
+
+                  <div className="grid gap-5 p-5">
+                    {manageableProducts.length > 0 && (
+                      <form
+                        className="grid gap-3 rounded-xl border border-[#eef1eb] p-4 sm:grid-cols-3 sm:items-end"
+                        onSubmit={handleAddCatalogOffer}
+                      >
+                        <label className="text-xs font-semibold text-[#68796e]">
+                          Produto para adicionar
+                          <select
+                            className="mt-1.5 w-full rounded-xl border border-[#dfe7df] bg-white px-3 py-2.5 text-sm text-[#18362b]"
+                            onChange={(event) => setSelectedCatalogProductId(event.target.value)}
+                            required
+                            value={selectedCatalogProductId}
+                          >
+                            {manageableProducts
+                              .filter(
+                                (product) =>
+                                  !catalogOffers.some((offer) => offer.product.id === product.id),
+                              )
+                              .map((product) => (
+                                <option key={product.id} value={product.id}>
+                                  {product.name} · {product.sku}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                        <label className="text-xs font-semibold text-[#68796e]">
+                          Preço
+                          <input
+                            className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3 py-2.5 text-sm text-[#18362b]"
+                            min="0.01"
+                            onChange={(event) => setOfferPrice(event.target.value)}
+                            required
+                            step="0.01"
+                            type="number"
+                            value={offerPrice}
+                          />
+                        </label>
+                        <button
+                          className="inline-flex items-center justify-center rounded-xl bg-[#1c4434] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#285c45] disabled:cursor-not-allowed disabled:opacity-60"
+                          disabled={isSavingOffer || !selectedCatalogProductId}
+                          type="submit"
+                        >
+                          {isSavingOffer ? 'Adicionando…' : 'Adicionar oferta'}
+                        </button>
+                      </form>
+                    )}
+
+                    {catalogOffers.length > 0 ? (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                          <thead className="text-xs text-[#68796e]">
+                            <tr className="border-b border-[#eef1eb]">
+                              <th className="py-2 pr-4">Produto</th>
+                              <th className="px-2 py-2">Preço</th>
+                              <th className="px-2 py-2">Disponibilidade</th>
+                              <th className="py-2 pl-4 text-right">Ações</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#eef1eb]">
+                            {catalogOffers.map((offer) => (
+                              <tr key={offer.id}>
+                                <td className="py-3 pr-4 font-medium text-[#18362b]">
+                                  {offer.product.name}
+                                  <span className="block text-xs text-[#87938a]">
+                                    {offer.product.sku}
+                                  </span>
+                                </td>
+                                <td className="px-2 py-3">
+                                  <input
+                                    aria-label={`Preço de ${offer.product.name}`}
+                                    className="w-28 rounded-lg border border-[#dfe7df] px-2 py-1.5"
+                                    min="0.01"
+                                    onChange={(event) =>
+                                      setCatalogPriceEdits((current) => ({
+                                        ...current,
+                                        [offer.id]: event.target.value,
+                                      }))
+                                    }
+                                    step="0.01"
+                                    type="number"
+                                    value={catalogPriceEdits[offer.id] ?? offer.price}
+                                  />
+                                </td>
+                                <td className="px-2 py-3">
+                                  {offer.is_active ? 'Ativa' : 'Inativa'}
+                                </td>
+                                <td className="py-3 pl-4">
+                                  <div className="flex justify-end gap-2">
+                                    <button
+                                      className="rounded-lg border border-[#dfe7df] px-3 py-1.5 text-xs font-semibold text-[#285c45] disabled:opacity-60"
+                                      disabled={updatingOfferId === offer.id}
+                                      onClick={() => handleUpdateCatalogOffer(offer)}
+                                      type="button"
+                                    >
+                                      Salvar
+                                    </button>
+                                    <button
+                                      className="rounded-lg border border-[#dfe7df] px-3 py-1.5 text-xs font-semibold text-[#8b3d34] disabled:opacity-60"
+                                      disabled={updatingOfferId === offer.id}
+                                      onClick={() =>
+                                        handleUpdateCatalogOffer(offer, !offer.is_active)
+                                      }
+                                      type="button"
+                                    >
+                                      {offer.is_active ? 'Desativar' : 'Ativar'}
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <EmptyState>Nenhuma oferta cadastrada para esta loja.</EmptyState>
+                    )}
+                  </div>
                 </section>
 
                 <section
