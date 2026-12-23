@@ -156,6 +156,11 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
   const [selectedInventoryProductId, setSelectedInventoryProductId] = useState('')
   const [receiptQuantity, setReceiptQuantity] = useState('')
   const [receiptReference, setReceiptReference] = useState('')
+  const [inventoryMovements, setInventoryMovements] = useState<Array<InventoryMovementResponse['data']>>([])
+  const [thresholdEdits, setThresholdEdits] = useState<Record<number, string>>({})
+  const [thresholdError, setThresholdError] = useState('')
+  const [thresholdSuccess, setThresholdSuccess] = useState('')
+  const [updatingThresholdId, setUpdatingThresholdId] = useState<number | null>(null)
   const [inventoryError, setInventoryError] = useState('')
   const [receiptError, setReceiptError] = useState('')
   const [receiptSuccess, setReceiptSuccess] = useState('')
@@ -239,6 +244,11 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
         { token },
       )
       setInventoryItems(inventory.data)
+      setThresholdEdits(
+        Object.fromEntries(
+          inventory.data.map((item) => [item.store_product_id, item.low_stock_threshold]),
+        ),
+      )
       setSelectedInventoryProductId((current) =>
         inventory.data.some((item) => String(item.store_product_id) === current)
           ? current
@@ -252,6 +262,22 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
       )
     } finally {
       setIsLoadingInventory(false)
+    }
+  }
+
+  const loadInventoryMovements = async (token: string, slug: string) => {
+    try {
+      const movements = await requestJson<PaginatedResponse<InventoryMovementResponse['data']>>(
+        `/stores/${encodeURIComponent(slug)}/inventory/movements?per_page=20`,
+        { token },
+      )
+      setInventoryMovements(movements.data)
+    } catch (requestError) {
+      setInventoryError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível carregar o histórico de estoque.',
+      )
     }
   }
 
@@ -321,6 +347,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
         ),
         loadCatalog(result.access_token, storeSlug.trim()),
         loadInventoryItems(result.access_token, storeSlug.trim()),
+        loadInventoryMovements(result.access_token, storeSlug.trim()),
       ])
     } catch (requestError) {
       setError(
@@ -417,6 +444,44 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
       )
     } finally {
       setUpdatingOfferId(null)
+    }
+  }
+
+  const handleUpdateThreshold = async (item: StoreInventoryItem) => {
+    if (!session) {
+      return
+    }
+
+    setThresholdError('')
+    setThresholdSuccess('')
+    setUpdatingThresholdId(item.store_product_id)
+
+    try {
+      await requestJson<StoreInventoryItem>(
+        `/stores/${encodeURIComponent(storeSlug.trim())}/inventory/${item.store_product_id}/threshold`,
+        {
+          method: 'PATCH',
+          token: session.token,
+          body: {
+            low_stock_threshold:
+              thresholdEdits[item.store_product_id]?.trim() || item.low_stock_threshold,
+          },
+        },
+      )
+      setThresholdSuccess(`Limite de estoque atualizado para ${item.product.name}.`)
+      await Promise.all([
+        loadInventoryItems(session.token, storeSlug.trim()),
+        loadInventoryMovements(session.token, storeSlug.trim()),
+        loadDashboard(session.token, storeSlug.trim(), from, to, channel, cashierId),
+      ])
+    } catch (requestError) {
+      setThresholdError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível atualizar o limite de estoque.',
+      )
+    } finally {
+      setUpdatingThresholdId(null)
     }
   }
 
@@ -996,6 +1061,92 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                 </section>
 
                 <section
+                  aria-labelledby="inventory-management-heading"
+                  className="overflow-hidden rounded-2xl border border-[#e7ebe4] bg-white shadow-sm"
+                >
+                  <div className="flex items-center gap-2 border-b border-[#eef1eb] px-5 py-4">
+                    <Boxes aria-hidden="true" className="text-[#4d8c5f]" size={18} />
+                    <h2 className="font-semibold" id="inventory-management-heading">
+                      Saldo e limites de estoque
+                    </h2>
+                  </div>
+
+                  {thresholdError && (
+                    <p className="px-5 pt-4 text-sm text-[#8b3d34]" role="alert">
+                      {thresholdError}
+                    </p>
+                  )}
+                  {thresholdSuccess && (
+                    <p className="px-5 pt-4 text-sm font-medium text-[#285c45]" role="status">
+                      {thresholdSuccess}
+                    </p>
+                  )}
+
+                  {inventoryItems.length > 0 ? (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="text-xs text-[#68796e]">
+                          <tr className="border-b border-[#eef1eb]">
+                            <th className="px-5 py-2">Produto</th>
+                            <th className="px-3 py-2">Saldo</th>
+                            <th className="px-3 py-2">Limite baixo</th>
+                            <th className="px-5 py-2 text-right">Ação</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#eef1eb]">
+                          {inventoryItems.map((item) => (
+                            <tr key={item.store_product_id}>
+                              <td className="px-5 py-3 font-medium text-[#18362b]">
+                                {item.product.name}
+                                <span className="block text-xs text-[#87938a]">
+                                  {item.product.sku}
+                                </span>
+                              </td>
+                              <td className="px-3 py-3">
+                                {formatQuantity(item.on_hand)} {item.product.unit}
+                              </td>
+                              <td className="px-3 py-3">
+                                <input
+                                  aria-label={`Limite de estoque de ${item.product.name}`}
+                                  className="w-24 rounded-lg border border-[#dfe7df] px-2 py-1.5"
+                                  min="0"
+                                  onChange={(event) =>
+                                    setThresholdEdits((current) => ({
+                                      ...current,
+                                      [item.store_product_id]: event.target.value,
+                                    }))
+                                  }
+                                  step="0.001"
+                                  type="number"
+                                  value={
+                                    thresholdEdits[item.store_product_id] ??
+                                    item.low_stock_threshold
+                                  }
+                                />
+                              </td>
+                              <td className="px-5 py-3 text-right">
+                                <button
+                                  className="rounded-lg border border-[#dfe7df] px-3 py-1.5 text-xs font-semibold text-[#285c45] disabled:opacity-60"
+                                  disabled={updatingThresholdId === item.store_product_id}
+                                  onClick={() => handleUpdateThreshold(item)}
+                                  type="button"
+                                >
+                                  {updatingThresholdId === item.store_product_id
+                                    ? 'Salvando…'
+                                    : 'Salvar limite'}
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <EmptyState>Nenhum produto de estoque disponível.</EmptyState>
+                  )}
+                </section>
+
+                <section
                   aria-labelledby="inventory-receipt-heading"
                   className="overflow-hidden rounded-2xl border border-[#e7ebe4] bg-white shadow-sm"
                 >
@@ -1086,6 +1237,62 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                       {isRecordingReceipt ? 'Registrando…' : 'Registrar entrada'}
                     </button>
                   </form>
+                </section>
+
+                <section className="overflow-hidden rounded-2xl border border-[#e7ebe4] bg-white shadow-sm">
+                  <div className="flex items-center gap-2 border-b border-[#eef1eb] px-5 py-4">
+                    <Activity aria-hidden="true" className="text-[#4d8c5f]" size={18} />
+                    <h2 className="font-semibold">Movimentações de estoque</h2>
+                  </div>
+                  {inventoryMovements.length > 0 ? (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="text-xs text-[#68796e]">
+                          <tr className="border-b border-[#eef1eb]">
+                            <th className="px-5 py-2">Produto</th>
+                            <th className="px-3 py-2">Tipo</th>
+                            <th className="px-3 py-2">Quantidade</th>
+                            <th className="px-3 py-2">Saldo</th>
+                            <th className="px-5 py-2 text-right">Data</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#eef1eb]">
+                          {inventoryMovements.map((movement) => (
+                            <tr key={movement.id}>
+                              <td className="px-5 py-3 font-medium text-[#18362b]">
+                                {movement.product.name}
+                                {movement.reference && (
+                                  <span className="block text-xs text-[#87938a]">
+                                    Ref.: {movement.reference}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-3 py-3 text-[#52655a]">
+                                {{
+                                  receipt: 'Entrada',
+                                  sale: 'Venda',
+                                  adjustment: 'Ajuste',
+                                  waste: 'Perda',
+                                  return: 'Devolução',
+                                }[movement.type]}
+                              </td>
+                              <td className="px-3 py-3">
+                                {formatQuantity(movement.quantity_delta)} {movement.product.unit}
+                              </td>
+                              <td className="px-3 py-3">
+                                {formatQuantity(movement.balance_after)} {movement.product.unit}
+                              </td>
+                              <td className="px-5 py-3 text-right text-xs text-[#78877c]">
+                                {dateTimeLabel(movement.created_at)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <EmptyState>Nenhuma movimentação registrada.</EmptyState>
+                  )}
                 </section>
 
                 <section className="overflow-hidden rounded-2xl border border-[#e7ebe4] bg-white shadow-sm">
