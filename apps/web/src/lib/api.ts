@@ -161,6 +161,25 @@ export interface CatalogProduct {
   unit: string
 }
 
+export interface ManageableProduct {
+  id: number
+  category: CatalogCategory
+  sku: string
+  name: string
+  slug: string
+  description: string | null
+  unit: string
+  image_url: string | null
+  is_active: boolean
+}
+
+export interface StoreCatalogOffer {
+  id: number
+  product: ManageableProduct
+  price: string
+  is_active: boolean
+}
+
 export interface PaginatedResponse<T> {
   data: T[]
   meta: {

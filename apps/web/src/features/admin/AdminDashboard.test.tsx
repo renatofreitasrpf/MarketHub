@@ -60,6 +60,54 @@ const successfulPayloads: Record<string, unknown> = {
     ],
     meta: { current_page: 1, last_page: 1, total: 1 },
   },
+  '/catalog/offers?per_page=50': {
+    data: [
+      {
+        id: 3,
+        product: {
+          id: 7,
+          category: { id: 1, name: 'Frutas', slug: 'frutas' },
+          sku: 'BAN-007',
+          name: 'Banana prata',
+          slug: 'banana-prata',
+          description: null,
+          unit: 'un',
+          image_url: null,
+          is_active: true,
+        },
+        price: '5.00',
+        is_active: true,
+      },
+    ],
+    meta: { current_page: 1, last_page: 1, total: 1 },
+  },
+  '/admin/products?is_active=true&per_page=50': {
+    data: [
+      {
+        id: 7,
+        category: { id: 1, name: 'Frutas', slug: 'frutas' },
+        sku: 'BAN-007',
+        name: 'Banana prata',
+        slug: 'banana-prata',
+        description: null,
+        unit: 'un',
+        image_url: null,
+        is_active: true,
+      },
+      {
+        id: 8,
+        category: { id: 2, name: 'Laticínios', slug: 'laticinios' },
+        sku: 'LEI-001',
+        name: 'Leite integral',
+        slug: 'leite-integral',
+        description: null,
+        unit: 'un',
+        image_url: null,
+        is_active: true,
+      },
+    ],
+    meta: { current_page: 1, last_page: 1, total: 2 },
+  },
   '/activity?': {
     data: [
       {
@@ -131,7 +179,7 @@ describe('admin dashboard', () => {
     await user.type(screen.getByLabelText('Senha'), 'example-password')
     await user.click(screen.getByRole('button', { name: 'Entrar no painel' }))
 
-    expect(await screen.findByText('Banana prata')).toBeVisible()
+    expect((await screen.findAllByText('Banana prata')).length).toBeGreaterThan(0)
     expect(screen.getByText(/Caixa.*12,50.*pix/)).toBeVisible()
     expect(screen.getByText('Leite integral')).toBeVisible()
     expect(screen.getByText(/125,00/)).toBeVisible()
@@ -154,7 +202,7 @@ describe('admin dashboard', () => {
     await user.type(screen.getByLabelText('E-mail'), 'manager@example.test')
     await user.type(screen.getByLabelText('Senha'), 'example-password')
     await user.click(screen.getByRole('button', { name: 'Entrar no painel' }))
-    await screen.findByText('Banana prata')
+    await screen.findAllByText('Banana prata')
 
     await user.selectOptions(screen.getByLabelText('Canal de venda'), 'pos')
     await user.type(screen.getByLabelText('ID do caixa (opcional)'), '42')
@@ -260,6 +308,82 @@ describe('admin dashboard', () => {
     })
   })
 
+  it('adds and updates store catalog offers through the catalog API', async () => {
+    const user = userEvent.setup()
+    const fetchMock = installFetchMock((url, init) => {
+      if (url.endsWith('/catalog/offers') && init?.method === 'POST') {
+        return {
+          id: 4,
+          product: {
+            id: 8,
+            category: { id: 2, name: 'Laticínios', slug: 'laticinios' },
+            sku: 'LEI-001',
+            name: 'Leite integral',
+            slug: 'leite-integral',
+            description: null,
+            unit: 'un',
+            image_url: null,
+            is_active: true,
+          },
+          price: '6.50',
+          is_active: true,
+        }
+      }
+      if (url.endsWith('/catalog/offers/3') && init?.method === 'PATCH') {
+        return {
+          id: 3,
+          product: {
+            id: 7,
+            category: { id: 1, name: 'Frutas', slug: 'frutas' },
+            sku: 'BAN-007',
+            name: 'Banana prata',
+            slug: 'banana-prata',
+            description: null,
+            unit: 'un',
+            image_url: null,
+            is_active: true,
+          },
+          price: '5.25',
+          is_active: true,
+        }
+      }
+      return undefined
+    })
+    render(<AdminDashboard onBack={vi.fn()} />)
+
+    await user.type(screen.getByLabelText('E-mail'), 'manager@example.test')
+    await user.type(screen.getByLabelText('Senha'), 'example-password')
+    await user.click(screen.getByRole('button', { name: 'Entrar no painel' }))
+    await screen.findByText('Gestão do catálogo e ofertas')
+
+    await user.selectOptions(screen.getByLabelText('Produto para adicionar'), '8')
+    await user.type(screen.getByLabelText('Preço'), '6.50')
+    await user.click(screen.getByRole('button', { name: 'Adicionar oferta' }))
+
+    const addRequest = fetchMock.mock.calls.find(
+      ([url, init]) =>
+        String(url).endsWith('/catalog/offers') && init?.method === 'POST',
+    )
+    expect(JSON.parse(String(addRequest?.[1]?.body))).toEqual({
+      product_id: 8,
+      price: '6.50',
+      is_active: true,
+    })
+
+    await user.clear(screen.getByLabelText('Preço de Banana prata'))
+    await user.type(screen.getByLabelText('Preço de Banana prata'), '5.25')
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    const updateRequest = fetchMock.mock.calls.find(
+      ([url, init]) =>
+        String(url).endsWith('/catalog/offers/3') && init?.method === 'PATCH',
+    )
+    expect(JSON.parse(String(updateRequest?.[1]?.body))).toEqual({
+      price: '5.25',
+      is_active: true,
+    })
+  })
+
   it('revokes the API token when signing out', async () => {
     const user = userEvent.setup()
     const fetchMock = installFetchMock()
@@ -268,7 +392,7 @@ describe('admin dashboard', () => {
     await user.type(screen.getByLabelText('E-mail'), 'manager@example.test')
     await user.type(screen.getByLabelText('Senha'), 'example-password')
     await user.click(screen.getByRole('button', { name: 'Entrar no painel' }))
-    await screen.findByText('Banana prata')
+    await screen.findAllByText('Banana prata')
     await user.click(screen.getByRole('button', { name: 'Sair' }))
 
     await waitFor(() => {
