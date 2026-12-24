@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdminCategoryController;
 use App\Http\Controllers\AdminProductController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\CashRegisterMovementController;
 use App\Http\Controllers\CashRegisterShiftController;
 use App\Http\Controllers\CatalogCategoryController;
@@ -44,6 +45,11 @@ Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
+        Route::patch('/profile', [CustomerProfileController::class, 'update'])->name('profile.update');
+        Route::get('/addresses', [CustomerProfileController::class, 'addresses'])->name('addresses.index');
+        Route::post('/addresses', [CustomerProfileController::class, 'storeAddress'])->name('addresses.store');
+        Route::patch('/addresses/{address}', [CustomerProfileController::class, 'updateAddress'])->name('addresses.update');
+        Route::delete('/addresses/{address}', [CustomerProfileController::class, 'destroyAddress'])->name('addresses.destroy');
     });
 });
 

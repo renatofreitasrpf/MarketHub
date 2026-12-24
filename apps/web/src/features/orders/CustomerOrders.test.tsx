@@ -54,8 +54,21 @@ function installOrdersMock(
   customerOrders = orders,
   failOrders = false,
 ) {
+  let addresses: Array<{
+    id: number
+    label: string | null
+    recipient_name: string
+    address_line1: string
+    address_line2: string | null
+    city: string
+    state: string
+    postal_code: string
+    is_default: boolean
+    is_active: boolean
+  }> = []
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input))
+    const method = init?.method ?? 'GET'
     if (url.pathname.endsWith('/auth/login')) {
       return {
         json: async () => ({
@@ -70,6 +83,59 @@ function installOrdersMock(
 
     if (url.pathname.endsWith('/auth/logout')) {
       return { json: async () => undefined, ok: true, status: 204 } as Response
+    }
+
+    if (url.pathname.endsWith('/auth/profile') && method === 'PATCH') {
+      const body = JSON.parse(String(init?.body)) as { name: string }
+      return {
+        json: async () => ({
+          data: {
+            id: 12,
+            name: body.name,
+            email: 'customer@example.test',
+            roles: [],
+            permissions: [],
+          },
+        }),
+        ok: true,
+        status: 200,
+      } as Response
+    }
+
+    if (/\/auth\/addresses\/\d+$/.test(url.pathname) && method === 'DELETE') {
+      const addressId = Number(url.pathname.split('/').at(-1))
+      addresses = addresses.filter((address) => address.id !== addressId)
+      return { json: async () => undefined, ok: true, status: 204 } as Response
+    }
+
+    if (url.pathname.endsWith('/auth/addresses') && method === 'POST') {
+      const body = JSON.parse(String(init?.body)) as {
+        label: string | null
+        recipient_name: string
+        address_line1: string
+        address_line2: string | null
+        city: string
+        state: string
+        postal_code: string
+        is_default: boolean
+      }
+      const address = { id: 301, ...body, is_active: true }
+      addresses = body.is_default
+        ? [address, ...addresses.map((item) => ({ ...item, is_default: false }))]
+        : [address, ...addresses]
+      return {
+        json: async () => ({ data: address }),
+        ok: true,
+        status: 201,
+      } as Response
+    }
+
+    if (url.pathname.endsWith('/auth/addresses') && method === 'GET') {
+      return {
+        json: async () => ({ data: addresses }),
+        ok: true,
+        status: 200,
+      } as Response
     }
 
     if (url.pathname.endsWith('/orders')) {
@@ -195,5 +261,34 @@ describe('customer order history', () => {
     expect(
       screen.getByRole('heading', { name: 'Recuperar senha' }),
     ).toBeVisible()
+  })
+
+  it('updates the customer name and manages a delivery address', async () => {
+    const user = userEvent.setup()
+    installOrdersMock([])
+    render(<CustomerOrders onBack={vi.fn()} />)
+
+    await login(user)
+    await user.click(await screen.findByRole('button', { name: 'Minha conta' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Meu perfil e endereços' }),
+    ).toBeVisible()
+    await user.clear(screen.getByLabelText('Nome'))
+    await user.type(screen.getByLabelText('Nome'), 'Cliente Atualizado')
+    await user.click(screen.getByRole('button', { name: 'Salvar nome' }))
+
+    await user.type(screen.getByLabelText('Rótulo'), 'Casa')
+    await user.type(screen.getByLabelText('Destinatário'), 'Cliente Atualizado')
+    await user.type(screen.getByLabelText('Endereço'), 'Rua das Flores, 123')
+    await user.type(screen.getByLabelText('Complemento'), 'Apto 10')
+    await user.type(screen.getByLabelText('Cidade'), 'São Paulo')
+    await user.type(screen.getByLabelText('Estado'), 'SP')
+    await user.type(screen.getByLabelText('CEP'), '01000-000')
+    await user.click(screen.getByRole('button', { name: 'Adicionar endereço' }))
+
+    expect(await screen.findByText(/Casa · padrão/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Remover' }))
+    expect(screen.queryByText(/Casa · padrão/)).not.toBeInTheDocument()
   })
 })
