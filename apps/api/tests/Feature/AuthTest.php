@@ -26,6 +26,107 @@ class AuthTest extends TestCase
         config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
     }
 
+    public function test_customer_can_update_profile_and_manage_addresses(): void
+    {
+        $customer = User::factory()->create([
+            'name' => 'Cliente Original',
+            'email' => 'profile@example.com',
+        ]);
+        $token = $customer->createToken('browser')->plainTextToken;
+
+        $this->withToken($token)
+            ->patchJson('/api/v1/auth/profile', ['name' => 'Cliente Atualizado'])
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Cliente Atualizado');
+
+        $first = $this->withToken($token)
+            ->postJson('/api/v1/auth/addresses', [
+                'label' => 'Casa',
+                'recipient_name' => 'Cliente Atualizado',
+                'address_line1' => 'Rua das Flores, 123',
+                'address_line2' => 'Apto 10',
+                'city' => 'São Paulo',
+                'state' => 'SP',
+                'postal_code' => '01000-000',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.is_default', true);
+
+        $second = $this->withToken($token)
+            ->postJson('/api/v1/auth/addresses', [
+                'label' => 'Trabalho',
+                'recipient_name' => 'Cliente Atualizado',
+                'address_line1' => 'Av. Paulista, 1000',
+                'city' => 'São Paulo',
+                'state' => 'SP',
+                'postal_code' => '01310-100',
+                'is_default' => true,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.is_default', true);
+
+        $this->assertDatabaseHas('customer_addresses', [
+            'id' => $first->json('data.id'),
+            'is_default' => false,
+        ]);
+
+        $this->withToken($token)
+            ->getJson('/api/v1/auth/addresses')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $second->json('data.id'));
+
+        $this->withToken($token)
+            ->deleteJson('/api/v1/auth/addresses/'.$second->json('data.id'))
+            ->assertNoContent();
+
+        $this->assertDatabaseHas('customer_addresses', [
+            'id' => $first->json('data.id'),
+            'is_default' => true,
+            'is_active' => true,
+        ]);
+
+        $this->withToken($token)
+            ->getJson('/api/v1/auth/addresses')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+    }
+
+    public function test_customer_cannot_manage_another_users_address(): void
+    {
+        $owner = User::factory()->create();
+        $otherCustomer = User::factory()->create();
+        $address = $owner->customerAddresses()->create([
+            'recipient_name' => 'Dono Original',
+            'address_line1' => 'Rua Privada, 10',
+            'city' => 'Recife',
+            'state' => 'PE',
+            'postal_code' => '50000-000',
+            'is_default' => true,
+        ]);
+        $token = $otherCustomer->createToken('browser')->plainTextToken;
+
+        $this->withToken($token)
+            ->patchJson('/api/v1/auth/addresses/'.$address->id, [
+                'recipient_name' => 'Tentativa indevida',
+                'address_line1' => 'Rua Incorreta',
+                'city' => 'Recife',
+                'state' => 'PE',
+                'postal_code' => '50000-001',
+            ])
+            ->assertNotFound();
+
+        $this->withToken($token)
+            ->deleteJson('/api/v1/auth/addresses/'.$address->id)
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('customer_addresses', [
+            'id' => $address->id,
+            'recipient_name' => 'Dono Original',
+            'is_active' => true,
+        ]);
+    }
+
     public function test_customer_can_register_and_authenticate_without_receiving_staff_access(): void
     {
         $this->travelTo(now()->startOfSecond());

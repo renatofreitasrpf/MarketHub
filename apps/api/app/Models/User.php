@@ -47,6 +47,11 @@ class User extends Authenticatable implements CanResetPasswordContract
         return $this->hasMany(Order::class);
     }
 
+    public function customerAddresses(): HasMany
+    {
+        return $this->hasMany(CustomerAddress::class);
+    }
+
     public function cashRegisterShifts(): HasMany
     {
         return $this->hasMany(CashRegisterShift::class, 'cashier_id');

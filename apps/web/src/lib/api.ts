@@ -11,7 +11,7 @@ export const defaultStoreSlug =
 
 type RequestOptions = {
   body?: unknown
-  method?: 'GET' | 'POST' | 'PATCH'
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   token?: string
 }
 
@@ -349,4 +349,25 @@ export interface PosSaleResponse {
     }>
     created_at: string
   }
+}
+
+export interface CustomerAddress {
+  id: number
+  label: string | null
+  recipient_name: string
+  address_line1: string
+  address_line2: string | null
+  city: string
+  state: string
+  postal_code: string
+  is_default: boolean
+  is_active: boolean
+}
+
+export interface CustomerAddressResponse {
+  data: CustomerAddress
+}
+
+export interface CustomerAddressesResponse {
+  data: CustomerAddress[]
 }

@@ -8,6 +8,9 @@ import {
 } from './orderFormatting'
 import {
   requestJson,
+  type CustomerAddress,
+  type CustomerAddressResponse,
+  type CustomerAddressesResponse,
   type CustomerOrder,
   type LoginResponse,
   type PaginatedResponse,
@@ -36,6 +39,17 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
   const [error, setError] = useState('')
   const [isAuthenticating, setIsAuthenticating] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [isProfileOpen, setIsProfileOpen] = useState(false)
+  const [profileName, setProfileName] = useState('')
+  const [addresses, setAddresses] = useState<CustomerAddress[]>([])
+  const [isLoadingProfile, setIsLoadingProfile] = useState(false)
+  const [addressLabel, setAddressLabel] = useState('')
+  const [addressRecipient, setAddressRecipient] = useState('')
+  const [addressLine1, setAddressLine1] = useState('')
+  const [addressLine2, setAddressLine2] = useState('')
+  const [addressCity, setAddressCity] = useState('')
+  const [addressState, setAddressState] = useState('')
+  const [addressPostalCode, setAddressPostalCode] = useState('')
 
   useEffect(() => {
     if (!session) {
@@ -109,6 +123,136 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
     }
   }
 
+  const openProfile = async () => {
+    if (!session) return
+    setError('')
+    setProfileName(session.name)
+    setIsProfileOpen(true)
+    setIsLoadingProfile(true)
+
+    try {
+      const response = await requestJson<CustomerAddressesResponse>(
+        '/auth/addresses',
+        { token: session.token },
+      )
+      setAddresses(response.data)
+    } catch (requestError) {
+      setAddresses([])
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível carregar seus endereços.',
+      )
+    } finally {
+      setIsLoadingProfile(false)
+    }
+  }
+
+  const saveProfileName = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!session) return
+    setError('')
+    setIsLoadingProfile(true)
+
+    try {
+      const response = await requestJson<{ data: LoginResponse['user'] }>(
+        '/auth/profile',
+        {
+          method: 'PATCH',
+          token: session.token,
+          body: { name: profileName.trim() },
+        },
+      )
+      setSession({ ...session, name: response.data.name })
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível atualizar seu perfil.',
+      )
+    } finally {
+      setIsLoadingProfile(false)
+    }
+  }
+
+  const addAddress = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!session) return
+    setError('')
+    setIsLoadingProfile(true)
+
+    try {
+      const response = await requestJson<CustomerAddressResponse>(
+        '/auth/addresses',
+        {
+          method: 'POST',
+          token: session.token,
+          body: {
+            label: addressLabel.trim() || null,
+            recipient_name: addressRecipient.trim(),
+            address_line1: addressLine1.trim(),
+            address_line2: addressLine2.trim() || null,
+            city: addressCity.trim(),
+            state: addressState.trim(),
+            postal_code: addressPostalCode.trim(),
+            is_default: addresses.length === 0,
+          },
+        },
+      )
+      setAddresses((current) =>
+        response.data.is_default
+          ? [response.data, ...current.map((address) => ({ ...address, is_default: false }))]
+          : [response.data, ...current],
+      )
+      setAddressLabel('')
+      setAddressRecipient('')
+      setAddressLine1('')
+      setAddressLine2('')
+      setAddressCity('')
+      setAddressState('')
+      setAddressPostalCode('')
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível adicionar o endereço.',
+      )
+    } finally {
+      setIsLoadingProfile(false)
+    }
+  }
+
+  const removeAddress = async (addressId: number) => {
+    if (!session) return
+    setError('')
+    setIsLoadingProfile(true)
+
+    try {
+      await requestJson<unknown>(
+        `/auth/addresses/${addressId}`,
+        { method: 'DELETE', token: session.token },
+      )
+      setAddresses((current) => {
+        const remaining = current.filter((address) => address.id !== addressId)
+        if (remaining.length > 0 && !remaining.some((address) => address.is_default)) {
+          return remaining.map((address, index) => ({
+            ...address,
+            is_default: index === 0,
+          }))
+        }
+        return remaining
+      })
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível remover o endereço.',
+      )
+    } finally {
+      setIsLoadingProfile(false)
+    }
+  }
+
   const handleLogout = async () => {
     if (!session) {
       return
@@ -153,6 +297,13 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
                 </span>
                 <button
                   className="inline-flex items-center gap-2 rounded-xl border border-[#e7ebe4] px-3 py-2 text-sm font-semibold text-[#52655a] transition hover:bg-[#f7f8f3]"
+                  onClick={() => void openProfile()}
+                  type="button"
+                >
+                  Minha conta
+                </button>
+                <button
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#e7ebe4] px-3 py-2 text-sm font-semibold text-[#52655a] transition hover:bg-[#f7f8f3]"
                   onClick={() => void handleLogout()}
                   type="button"
                 >
@@ -193,6 +344,157 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
           >
             {error}
           </p>
+        )}
+
+        {session && isProfileOpen && (
+          <section className="mb-6 rounded-3xl border border-[#e7ebe4] bg-white p-6 shadow-sm">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#4d8c5f]">
+                  Dados da conta
+                </p>
+                <h2 className="mt-2 text-xl font-semibold">Meu perfil e endereços</h2>
+              </div>
+              <button
+                className="text-sm font-semibold text-[#68796e]"
+                onClick={() => setIsProfileOpen(false)}
+                type="button"
+              >
+                Fechar
+              </button>
+            </div>
+
+            <div className="mt-5 grid gap-6 lg:grid-cols-2">
+              <form className="space-y-3" onSubmit={(event) => void saveProfileName(event)}>
+                <label className="block text-sm font-medium text-[#52655a]">
+                  Nome
+                  <input
+                    className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm"
+                    maxLength={120}
+                    onChange={(event) => setProfileName(event.target.value)}
+                    required
+                    value={profileName}
+                  />
+                </label>
+                <button
+                  className="rounded-xl bg-[#1c4434] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                  disabled={isLoadingProfile}
+                  type="submit"
+                >
+                  Salvar nome
+                </button>
+              </form>
+
+              <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => void addAddress(event)}>
+                <label className="block text-sm font-medium text-[#52655a] sm:col-span-2">
+                  Rótulo
+                  <input
+                    className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-2.5 text-sm"
+                    maxLength={50}
+                    onChange={(event) => setAddressLabel(event.target.value)}
+                    placeholder="Casa, trabalho..."
+                    value={addressLabel}
+                  />
+                </label>
+                <label className="block text-sm font-medium text-[#52655a] sm:col-span-2">
+                  Destinatário
+                  <input
+                    className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-2.5 text-sm"
+                    maxLength={120}
+                    onChange={(event) => setAddressRecipient(event.target.value)}
+                    required
+                    value={addressRecipient}
+                  />
+                </label>
+                <label className="block text-sm font-medium text-[#52655a] sm:col-span-2">
+                  Endereço
+                  <input
+                    className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-2.5 text-sm"
+                    maxLength={255}
+                    onChange={(event) => setAddressLine1(event.target.value)}
+                    required
+                    value={addressLine1}
+                  />
+                </label>
+                <input
+                  aria-label="Complemento"
+                  className="rounded-xl border border-[#dfe7df] px-3.5 py-2.5 text-sm sm:col-span-2"
+                  maxLength={255}
+                  onChange={(event) => setAddressLine2(event.target.value)}
+                  placeholder="Complemento"
+                  value={addressLine2}
+                />
+                <input
+                  aria-label="Cidade"
+                  className="rounded-xl border border-[#dfe7df] px-3.5 py-2.5 text-sm"
+                  maxLength={120}
+                  onChange={(event) => setAddressCity(event.target.value)}
+                  placeholder="Cidade"
+                  required
+                  value={addressCity}
+                />
+                <input
+                  aria-label="Estado"
+                  className="rounded-xl border border-[#dfe7df] px-3.5 py-2.5 text-sm"
+                  maxLength={120}
+                  onChange={(event) => setAddressState(event.target.value)}
+                  placeholder="Estado"
+                  required
+                  value={addressState}
+                />
+                <input
+                  aria-label="CEP"
+                  className="rounded-xl border border-[#dfe7df] px-3.5 py-2.5 text-sm"
+                  maxLength={20}
+                  onChange={(event) => setAddressPostalCode(event.target.value)}
+                  placeholder="CEP"
+                  required
+                  value={addressPostalCode}
+                />
+                <button
+                  className="rounded-xl border border-[#1c4434] px-4 py-2.5 text-sm font-semibold text-[#1c4434] disabled:opacity-60 sm:col-span-2"
+                  disabled={isLoadingProfile}
+                  type="submit"
+                >
+                  Adicionar endereço
+                </button>
+              </form>
+            </div>
+
+            {isLoadingProfile ? (
+              <p aria-live="polite" className="mt-5 text-sm text-[#78877c]">
+                Atualizando sua conta...
+              </p>
+            ) : addresses.length > 0 ? (
+              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                {addresses.map((address) => (
+                  <li className="rounded-2xl border border-[#e7ebe4] p-4 text-sm" key={address.id}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-semibold">
+                          {address.label || 'Endereço'}{address.is_default ? ' · padrão' : ''}
+                        </p>
+                        <p className="mt-1 text-[#68796e]">
+                          {address.recipient_name}<br />
+                          {address.address_line1}{address.address_line2 ? `, ${address.address_line2}` : ''}<br />
+                          {address.city} · {address.state} · {address.postal_code}
+                        </p>
+                      </div>
+                      <button
+                        className="text-xs font-semibold text-red-700"
+                        onClick={() => void removeAddress(address.id)}
+                        type="button"
+                      >
+                        Remover
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-6 text-sm text-[#78877c]">Nenhum endereço cadastrado.</p>
+            )}
+          </section>
         )}
 
         {!session ? (
