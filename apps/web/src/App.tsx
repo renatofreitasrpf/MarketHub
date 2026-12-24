@@ -17,6 +17,7 @@ import { ProductCard } from './features/catalog/ProductCard'
 import { CustomerOrders } from './features/orders/CustomerOrders'
 import { PasswordResetPage } from './features/auth/PasswordRecovery'
 import { StoreOrdersDashboard } from './features/store-orders/StoreOrdersDashboard'
+import { PosDashboard } from './features/pos/PosDashboard'
 import { toProduct, type CartEntry, type Product } from './features/catalog/products'
 import {
   defaultStoreSlug,
@@ -42,7 +43,7 @@ function passwordResetLinkFromLocation(): PasswordResetLink | null {
 function App() {
   const [passwordResetLink, setPasswordResetLink] = useState(passwordResetLinkFromLocation)
   const [activeView, setActiveView] = useState<
-    'storefront' | 'admin' | 'orders' | 'store-orders'
+    'storefront' | 'admin' | 'orders' | 'store-orders' | 'pos'
   >('storefront')
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
@@ -215,6 +216,10 @@ function App() {
     return <StoreOrdersDashboard onBack={() => setActiveView('storefront')} />
   }
 
+  if (activeView === 'pos') {
+    return <PosDashboard onBack={() => setActiveView('storefront')} />
+  }
+
   if (isCheckoutOpen) {
     return (
       <OnlineCheckout
@@ -331,6 +336,15 @@ function App() {
           >
             <Truck aria-hidden="true" size={16} />
             Pedidos da loja
+          </button>
+          <button
+            aria-label="Abrir ponto de venda"
+            className="inline-flex shrink-0 items-center gap-2 text-sm font-medium text-[#68796e] transition hover:text-[#285c45]"
+            onClick={() => setActiveView('pos')}
+            type="button"
+          >
+            <ShoppingCart aria-hidden="true" size={16} />
+            PDV
           </button>
           <span className="hidden text-[#d3dbd3] sm:inline">|</span>
           <span className="hidden items-center gap-2 text-[#78877c] sm:inline-flex">

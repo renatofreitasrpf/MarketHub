@@ -284,3 +284,69 @@ export interface ActivityFeed {
     }
   }>
 }
+
+export type PosPaymentMethod = 'cash' | 'debit_card' | 'credit_card' | 'pix'
+
+export interface CashRegisterShiftResponse {
+  data: {
+    id: number
+    store_id: number
+    cashier_id: number
+    opening_cash: string
+    opened_at: string
+    closing_cash: string | null
+    expected_cash: string | null
+    cash_difference: string | null
+    closed_at: string | null
+  } | null
+}
+
+export interface CashRegisterShift {
+  id: number
+  store_id: number
+  cashier_id: number
+  opening_cash: string
+  opened_at: string
+  closing_cash: string | null
+  expected_cash: string | null
+  cash_difference: string | null
+  closed_at: string | null
+}
+
+export interface CashRegisterMovementResponse {
+  data: {
+    id: number
+    cash_register_shift_id: number
+    type: 'cash_in' | 'cash_out'
+    amount: string
+    reason: string
+    reference: string | null
+    actor: { id: number; name: string }
+    created_at: string
+  }
+}
+
+export interface PosSaleResponse {
+  data: {
+    id: number
+    receipt_number: string
+    cash_register_shift_id: number
+    payment_method: PosPaymentMethod
+    currency: string
+    subtotal: string
+    total: string
+    cash_received: string | null
+    change_due: string | null
+    items: Array<{
+      id: number
+      product_id: number
+      product_name: string
+      product_sku: string
+      quantity: string
+      unit: string
+      unit_price: string
+      line_total: string
+    }>
+    created_at: string
+  }
+}
