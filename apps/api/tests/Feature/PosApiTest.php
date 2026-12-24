@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\FulfillmentMethod;
 use App\Enums\InventoryMovementType;
+use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Models\Category;
 use App\Models\Product;
@@ -12,6 +14,7 @@ use App\Models\StoreProduct;
 use App\Models\User;
 use App\Services\CashRegisterShiftService;
 use App\Services\InventoryService;
+use App\Services\OrderService;
 use Database\Seeders\AccessControlSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -21,6 +24,90 @@ class PosApiTest extends TestCase
     use RefreshDatabase;
 
     private int $productNumber = 0;
+
+    public function test_online_order_then_store_operation_then_pos_share_the_same_stock(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $store = $this->createStore('central');
+        $offer = $this->createOffer($store, '2.50');
+        $this->receiveStock($offer, '10.000');
+        $customer = User::factory()->create();
+        $customerToken = $customer->createToken('customer')->plainTextToken;
+        $attendant = $this->createStaffUser('manager', $store);
+        $this->assertTrue($attendant->hasPermissionTo('orders.manage', $store));
+        $this->assertTrue($attendant->hasPermissionTo('pos.operate', $store));
+        $attendantToken = $attendant->createToken('attendant')->plainTextToken;
+
+        $order = app(OrderService::class)->placeOrder(
+            $store,
+            $customer,
+            FulfillmentMethod::Pickup,
+            null,
+            [['product_id' => $offer->product_id, 'quantity' => '2.000']],
+        );
+
+        $this->assertDatabaseHas('store_inventories', [
+            'store_product_id' => $offer->id,
+            'on_hand' => '8.000',
+        ]);
+
+        $orderId = $order->id;
+        foreach (['preparing', 'ready', 'completed'] as $status) {
+            $this->withToken($attendantToken)
+                ->patchJson("/api/v1/stores/{$store->slug}/orders/{$orderId}/status", [
+                    'status' => $status,
+                ])
+                ->assertOk();
+        }
+
+        $this->withToken($attendantToken)
+            ->postJson("/api/v1/stores/{$store->slug}/cash-register-shifts", [
+                'opening_cash' => '100.00',
+            ])
+            ->assertCreated();
+
+        $sale = $this->withToken($attendantToken)
+            ->postJson("/api/v1/stores/{$store->slug}/pos/sales", [
+                'payment_method' => PaymentMethod::Cash->value,
+                'cash_received' => '10.00',
+                'items' => [['product_id' => $offer->product_id, 'quantity' => '3.000']],
+            ])
+            ->assertCreated();
+
+        $this->assertDatabaseHas('store_inventories', [
+            'store_product_id' => $offer->id,
+            'on_hand' => '5.000',
+        ]);
+        $this->assertDatabaseHas('orders', [
+            'id' => $orderId,
+            'status' => OrderStatus::Completed->value,
+        ]);
+        $this->assertDatabaseHas('inventory_movements', [
+            'store_product_id' => $offer->id,
+            'type' => InventoryMovementType::Sale->value,
+            'quantity_delta' => '-2.000',
+            'reference' => 'online-order:'.$orderId,
+        ]);
+        $this->assertDatabaseHas('inventory_movements', [
+            'store_product_id' => $offer->id,
+            'type' => InventoryMovementType::Sale->value,
+            'quantity_delta' => '-3.000',
+            'reference' => 'pos-sale:'.$sale->json('data.id'),
+        ]);
+
+        $this->withToken($customerToken)
+            ->postJson("/api/v1/stores/{$store->slug}/orders", [
+                'fulfillment_method' => 'pickup',
+                'items' => [['product_id' => $offer->product_id, 'quantity' => '6.000']],
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'There is not enough stock to complete this order.');
+
+        $this->assertDatabaseHas('store_inventories', [
+            'store_product_id' => $offer->id,
+            'on_hand' => '5.000',
+        ]);
+    }
 
     public function test_cashier_can_open_only_one_shift_and_read_their_current_shift(): void
     {
