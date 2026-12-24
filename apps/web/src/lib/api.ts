@@ -205,12 +205,21 @@ export interface StoreInventoryItem {
 
 export interface InventoryMovementResponse {
   data: {
+    id: number
+    store_product_id: number
+    type: 'receipt' | 'sale' | 'adjustment' | 'waste' | 'return'
     balance_after: string
+    quantity_delta: string
+    reference: string | null
+    reason: string | null
+    user: { id: number; name: string } | null
+    created_at: string
     product: {
+      id: number
+      sku: string
       name: string
       unit: string
     }
-    quantity_delta: string
   }
 }
 

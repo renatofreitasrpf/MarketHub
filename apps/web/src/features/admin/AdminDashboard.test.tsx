@@ -60,6 +60,23 @@ const successfulPayloads: Record<string, unknown> = {
     ],
     meta: { current_page: 1, last_page: 1, total: 1 },
   },
+  '/inventory/movements?per_page=20': {
+    data: [
+      {
+        id: 12,
+        store_product_id: 8,
+        type: 'receipt',
+        quantity_delta: '5.000',
+        balance_after: '5.000',
+        reference: 'TESTE-MARKETHUB-001',
+        reason: null,
+        user: { id: 1, name: 'Gerente' },
+        created_at: '2026-12-21T12:00:00.000Z',
+        product: { id: 7, sku: 'BAN-007', name: 'Banana prata', unit: 'un' },
+      },
+    ],
+    meta: { current_page: 1, last_page: 1, total: 1 },
+  },
   '/catalog/offers?per_page=50': {
     data: [
       {
@@ -381,6 +398,46 @@ describe('admin dashboard', () => {
     expect(JSON.parse(String(updateRequest?.[1]?.body))).toEqual({
       price: '5.25',
       is_active: true,
+    })
+  })
+
+  it('updates low-stock thresholds and shows append-only movement history', async () => {
+    const user = userEvent.setup()
+    const fetchMock = installFetchMock((url) =>
+      url.endsWith('/inventory/8/threshold')
+        ? {
+            data: {
+              is_low_stock: true,
+              low_stock_threshold: '3.000',
+              on_hand: '5.000',
+              price: '5.00',
+              product: { id: 7, name: 'Banana prata', sku: 'BAN-007', unit: 'un' },
+              store_product_id: 8,
+            },
+          }
+        : undefined,
+    )
+    render(<AdminDashboard onBack={vi.fn()} />)
+
+    await user.type(screen.getByLabelText('E-mail'), 'manager@example.test')
+    await user.type(screen.getByLabelText('Senha'), 'example-password')
+    await user.click(screen.getByRole('button', { name: 'Entrar no painel' }))
+    await screen.findByText('Movimentações de estoque')
+
+    expect(screen.getByText(/TESTE-MARKETHUB-001/)).toBeVisible()
+
+    const thresholdInput = screen.getByLabelText('Limite de estoque de Banana prata')
+    await user.clear(thresholdInput)
+    await user.type(thresholdInput, '3')
+    await user.click(screen.getByRole('button', { name: 'Salvar limite' }))
+
+    const thresholdRequest = fetchMock.mock.calls.find(
+      ([url, init]) =>
+        String(url).endsWith('/inventory/8/threshold') && init?.method === 'PATCH',
+    )
+    expect(thresholdRequest).toBeDefined()
+    expect(JSON.parse(String(thresholdRequest?.[1]?.body))).toEqual({
+      low_stock_threshold: '3',
     })
   })
 
