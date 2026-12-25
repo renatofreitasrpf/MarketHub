@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
   Clock3,
@@ -11,13 +11,7 @@ import {
   Truck,
 } from 'lucide-react'
 import { CartDrawer } from './features/cart/CartDrawer'
-import { AdminDashboard } from './features/admin/AdminDashboard'
-import { OnlineCheckout } from './features/checkout/OnlineCheckout'
 import { ProductCard } from './features/catalog/ProductCard'
-import { CustomerOrders } from './features/orders/CustomerOrders'
-import { PasswordResetPage } from './features/auth/PasswordRecovery'
-import { StoreOrdersDashboard } from './features/store-orders/StoreOrdersDashboard'
-import { PosDashboard } from './features/pos/PosDashboard'
 import { toProduct, type CartEntry, type Product } from './features/catalog/products'
 import {
   defaultStoreSlug,
@@ -26,6 +20,45 @@ import {
   type CatalogProduct,
   type PaginatedResponse,
 } from './lib/api'
+
+const AdminDashboard = lazy(() =>
+  import('./features/admin/AdminDashboard').then((module) => ({
+    default: module.AdminDashboard,
+  })),
+)
+const OnlineCheckout = lazy(() =>
+  import('./features/checkout/OnlineCheckout').then((module) => ({
+    default: module.OnlineCheckout,
+  })),
+)
+const CustomerOrders = lazy(() =>
+  import('./features/orders/CustomerOrders').then((module) => ({
+    default: module.CustomerOrders,
+  })),
+)
+const PasswordResetPage = lazy(() =>
+  import('./features/auth/PasswordRecovery').then((module) => ({
+    default: module.PasswordResetPage,
+  })),
+)
+const StoreOrdersDashboard = lazy(() =>
+  import('./features/store-orders/StoreOrdersDashboard').then((module) => ({
+    default: module.StoreOrdersDashboard,
+  })),
+)
+const PosDashboard = lazy(() =>
+  import('./features/pos/PosDashboard').then((module) => ({
+    default: module.PosDashboard,
+  })),
+)
+
+function LoadingView() {
+  return (
+    <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
+      Carregando...
+    </div>
+  )
+}
 
 type PasswordResetLink = {
   email: string
@@ -144,14 +177,18 @@ function App() {
     }
   }, [activeCategory, currentPage, search])
 
-  const cartEntries = Object.values(cart)
-  const cartItemCount = cartEntries.reduce(
-    (count, entry) => count + entry.quantity,
-    0,
+  const cartEntries = useMemo(() => Object.values(cart), [cart])
+  const cartItemCount = useMemo(
+    () => cartEntries.reduce((count, entry) => count + entry.quantity, 0),
+    [cartEntries],
   )
-  const cartTotal = cartEntries.reduce(
-    (total, entry) => total + entry.product.price * entry.quantity,
-    0,
+  const cartTotal = useMemo(
+    () =>
+      cartEntries.reduce(
+        (total, entry) => total + entry.product.price * entry.quantity,
+        0,
+      ),
+    [cartEntries],
   )
 
   const addToCart = (product: Product) => {
@@ -190,47 +227,67 @@ function App() {
 
   if (passwordResetLink) {
     return (
-      <PasswordResetPage
-        email={passwordResetLink.email}
-        onBack={() => {
-          const url = new URL(window.location.href)
-          url.searchParams.delete('token')
-          url.searchParams.delete('email')
-          window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
-          setPasswordResetLink(null)
-        }}
-        token={passwordResetLink.token}
-      />
+      <Suspense fallback={<LoadingView />}>
+        <PasswordResetPage
+          email={passwordResetLink.email}
+          onBack={() => {
+            const url = new URL(window.location.href)
+            url.searchParams.delete('token')
+            url.searchParams.delete('email')
+            window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+            setPasswordResetLink(null)
+          }}
+          token={passwordResetLink.token}
+        />
+      </Suspense>
     )
   }
 
   if (activeView === 'admin') {
-    return <AdminDashboard onBack={() => setActiveView('storefront')} />
+    return (
+      <Suspense fallback={<LoadingView />}>
+        <AdminDashboard onBack={() => setActiveView('storefront')} />
+      </Suspense>
+    )
   }
 
   if (activeView === 'orders') {
-    return <CustomerOrders onBack={() => setActiveView('storefront')} />
+    return (
+      <Suspense fallback={<LoadingView />}>
+        <CustomerOrders onBack={() => setActiveView('storefront')} />
+      </Suspense>
+    )
   }
 
   if (activeView === 'store-orders') {
-    return <StoreOrdersDashboard onBack={() => setActiveView('storefront')} />
+    return (
+      <Suspense fallback={<LoadingView />}>
+        <StoreOrdersDashboard onBack={() => setActiveView('storefront')} />
+      </Suspense>
+    )
   }
 
   if (activeView === 'pos') {
-    return <PosDashboard onBack={() => setActiveView('storefront')} />
+    return (
+      <Suspense fallback={<LoadingView />}>
+        <PosDashboard onBack={() => setActiveView('storefront')} />
+      </Suspense>
+    )
   }
 
   if (isCheckoutOpen) {
     return (
-      <OnlineCheckout
-        entries={cartEntries}
-        onBack={() => {
-          setIsCheckoutOpen(false)
-          setIsCartOpen(true)
-        }}
-        onComplete={() => setCart({})}
-        onContinueShopping={() => setIsCheckoutOpen(false)}
-      />
+      <Suspense fallback={<LoadingView />}>
+        <OnlineCheckout
+          entries={cartEntries}
+          onBack={() => {
+            setIsCheckoutOpen(false)
+            setIsCartOpen(true)
+          }}
+          onComplete={() => setCart({})}
+          onContinueShopping={() => setIsCheckoutOpen(false)}
+        />
+      </Suspense>
     )
   }
 
