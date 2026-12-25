@@ -155,7 +155,7 @@ describe('storefront catalog', () => {
     await user.click(screen.getByRole('button', { name: 'Finalizar pedido' }))
 
     expect(
-      screen.getByRole('heading', { name: 'Acesse sua conta' }),
+      await screen.findByRole('heading', { name: 'Acesse sua conta' }),
     ).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Voltar à sacola' }))
     const cartDialog = screen.getByRole('dialog', { name: 'Sua sacola' })
@@ -248,7 +248,9 @@ describe('storefront catalog', () => {
     render(<App />)
 
     await user.click(screen.getByRole('button', { name: 'Abrir painel da loja' }))
-    expect(screen.getByRole('heading', { name: 'Painel da loja' })).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { name: 'Painel da loja' }),
+    ).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: /Voltar à loja/ }))
     expect(
@@ -264,7 +266,9 @@ describe('storefront catalog', () => {
     await user.click(
       screen.getByRole('button', { name: 'Consultar meus pedidos' }),
     )
-    expect(screen.getByRole('heading', { name: 'Meus pedidos' })).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { name: 'Meus pedidos' }),
+    ).toBeVisible()
     expect(
       screen.getByRole('heading', { name: 'Entre para ver seus pedidos' }),
     ).toBeVisible()
@@ -300,7 +304,7 @@ describe('storefront catalog', () => {
       screen.getByRole('button', { name: 'Gerenciar pedidos da loja' }),
     )
     expect(
-      screen.getByRole('heading', { name: 'Pedidos da loja' }),
+      await screen.findByRole('heading', { name: 'Pedidos da loja' }),
     ).toBeVisible()
     expect(
       screen.getByRole('heading', { name: 'Entre para operar os pedidos' }),
