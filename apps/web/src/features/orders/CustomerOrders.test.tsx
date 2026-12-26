@@ -6,10 +6,14 @@ import { CustomerOrders } from './CustomerOrders'
 
 const orders: CustomerOrder[] = [
   {
+    coupon_code: null,
+    coupon_minimum_amount: null,
+    coupon_percent: null,
     created_at: '2026-12-20T14:30:00.000Z',
     currency: 'BRL',
     delivery_address: null,
     delivery_fee: '0.00',
+    discount_amount: null,
     fulfillment_method: 'pickup',
     id: 91,
     items: [

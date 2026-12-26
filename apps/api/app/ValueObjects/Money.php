@@ -67,6 +67,15 @@ final readonly class Money
         return new self($this->minorUnits + $amount->minorUnits);
     }
 
+    public function percentage(int $percent): self
+    {
+        if ($percent < 1 || $percent > 100) {
+            throw new InvalidArgumentException('Percentage must be between 1 and 100.');
+        }
+
+        return new self(intdiv(($this->minorUnits * $percent) + 50, 100));
+    }
+
     public function isLessThan(self $amount): bool
     {
         return $this->minorUnits < $amount->minorUnits;

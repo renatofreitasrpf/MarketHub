@@ -46,7 +46,7 @@ php artisan serve
 
 Para validar, execute `npm test`, `npm run lint` e `npm run build` em `apps/web`; em `apps/api`, execute `php artisan test`.
 
-A vitrine e o painel da loja usam a URL configurada em `VITE_API_BASE_URL`. Clientes podem criar conta ou entrar, escolher entrega ou retirada e confirmar pedidos; a API valida estoque e calcula os preços e o total. Clientes autenticados também podem atualizar o nome e cadastrar uma agenda privada de endereços de entrega. O pagamento é simulado, sem cobrança real. Para o GitHub Pages, configure as variáveis de repositório `VITE_API_BASE_URL` e `VITE_STORE_SLUG`; na API, inclua a origem do site em `FRONTEND_ORIGINS`. Os tokens ficam somente na memória do navegador. A recuperação de senha usa links de uso único por e-mail; para habilitá-la no Render, configure `FRONTEND_URL` e um provedor SMTP real.
+A vitrine e o painel da loja usam a URL configurada em `VITE_API_BASE_URL`. Clientes podem criar conta ou entrar, escolher entrega ou retirada e confirmar pedidos; a API valida estoque e calcula os preços e o total. O checkout demonstra o cupom percentual `MARKETHUB10`, com 10% de desconto e subtotal mínimo de R$ 50,00. Clientes autenticados também podem atualizar o nome e cadastrar uma agenda privada de endereços de entrega. O pagamento é simulado, sem cobrança real. Para o GitHub Pages, configure as variáveis de repositório `VITE_API_BASE_URL` e `VITE_STORE_SLUG`; na API, inclua a origem do site em `FRONTEND_ORIGINS`. Os tokens ficam somente na memória do navegador. A recuperação de senha usa links de uso único por e-mail; para habilitá-la no Render, configure `FRONTEND_URL` e um provedor SMTP real.
 
 ## Status
 

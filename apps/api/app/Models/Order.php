@@ -22,6 +22,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'subtotal',
     'delivery_fee',
     'total',
+    'coupon_code',
+    'coupon_percent',
+    'discount_amount',
+    'coupon_minimum_amount',
 ])]
 class Order extends Model
 {
@@ -34,6 +38,9 @@ class Order extends Model
             'subtotal' => 'decimal:2',
             'delivery_fee' => 'decimal:2',
             'total' => 'decimal:2',
+            'coupon_percent' => 'integer',
+            'discount_amount' => 'decimal:2',
+            'coupon_minimum_amount' => 'decimal:2',
         ];
     }
 

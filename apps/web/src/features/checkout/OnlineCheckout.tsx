@@ -37,6 +37,7 @@ export function OnlineCheckout({
   const [fulfillmentMethod, setFulfillmentMethod] =
     useState<FulfillmentMethod>('pickup')
   const [deliveryAddress, setDeliveryAddress] = useState('')
+  const [couponCode, setCouponCode] = useState('')
   const [order, setOrder] = useState<OrderResponse['data'] | null>(null)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -92,6 +93,7 @@ export function OnlineCheckout({
             ...(fulfillmentMethod === 'delivery'
               ? { delivery_address: deliveryAddress.trim() }
               : {}),
+            ...(couponCode.trim() ? { coupon_code: couponCode.trim() } : {}),
             items: entries.map(({ product, quantity }) => ({
               product_id: Number(product.id),
               quantity: String(quantity),
@@ -154,6 +156,12 @@ export function OnlineCheckout({
             <p className="mt-1 text-3xl font-bold text-[#1c4434]">
               {formatCurrency(Number(order.total))}
             </p>
+            {order.coupon_code && order.discount_amount && (
+              <p className="mt-3 text-sm text-[#4d8c5f]">
+                Cupom {order.coupon_code} · desconto de{' '}
+                {formatCurrency(Number(order.discount_amount))}
+              </p>
+            )}
             <p className="mt-4 rounded-xl bg-[#f7f8f3] px-4 py-3 text-sm text-[#68796e]">
               Pagamento simulado aprovado. Este ambiente não realiza cobranças reais.
             </p>
@@ -383,6 +391,23 @@ export function OnlineCheckout({
                       <p className="rounded-xl bg-[#f7f8f3] px-4 py-3 text-xs leading-5 text-[#68796e]">
                         A API valida o estoque e calcula os preços e o total final. O pagamento deste MVP é simulado.
                       </p>
+                      <label className="block">
+                        <span className="mb-1.5 block text-sm font-semibold text-[#52655a]">
+                          Cupom de desconto
+                        </span>
+                        <input
+                          aria-label="Cupom de desconto"
+                          className="w-full rounded-xl border border-[#dbe5dc] px-4 py-3 text-sm outline-none transition placeholder:text-[#a0aaa2] focus:border-[#70a77a] focus:ring-2 focus:ring-[#70a77a]/20"
+                          maxLength={64}
+                          onChange={(event) => setCouponCode(event.target.value)}
+                          placeholder="Ex.: MARKETHUB10"
+                          type="text"
+                          value={couponCode}
+                        />
+                        <span className="mt-1.5 block text-xs text-[#87938a]">
+                          O cupom é validado pela API antes da confirmação.
+                        </span>
+                      </label>
                       <button
                         className="w-full rounded-xl bg-[#1c4434] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#285c45] disabled:cursor-not-allowed disabled:opacity-60"
                         disabled={isSubmitting || entries.length === 0}

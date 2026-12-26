@@ -666,6 +666,12 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
                               : order.payment_method}{' '}
                             · {order.payment_status === 'paid' ? 'pago' : order.payment_status}
                           </p>
+                          {order.coupon_code && order.discount_amount && (
+                            <p className="mt-3 text-xs text-[#4d8c5f]">
+                              Cupom {order.coupon_code} · desconto{' '}
+                              {currencyLabel(order.discount_amount)}
+                            </p>
+                          )}
                         </div>
                         <div>
                           <h3 className="text-xs font-semibold uppercase tracking-wide text-[#78877c]">

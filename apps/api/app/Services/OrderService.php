@@ -8,6 +8,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Exceptions\UnavailableOrderProductException;
 use App\Exceptions\UnavailableOrderStoreException;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Store;
 use App\Models\StoreProduct;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\ValueObjects\InventoryQuantity;
 use App\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 class OrderService
 {
@@ -29,8 +31,9 @@ class OrderService
         FulfillmentMethod $fulfillmentMethod,
         ?string $deliveryAddress,
         array $requestedItems,
+        ?string $couponCode = null,
     ): Order {
-        return DB::transaction(function () use ($store, $customer, $fulfillmentMethod, $deliveryAddress, $requestedItems): Order {
+        return DB::transaction(function () use ($store, $customer, $fulfillmentMethod, $deliveryAddress, $requestedItems, $couponCode): Order {
             $store = Store::query()->findOrFail($store->id);
 
             if (! $store->is_active) {
@@ -68,6 +71,31 @@ class OrderService
                 $lines[] = [$offer, $quantity, $lineTotal];
             }
 
+            $coupon = null;
+            $discount = Money::zero();
+
+            if ($couponCode !== null && trim($couponCode) !== '') {
+                $coupon = Coupon::query()
+                    ->where('code', strtoupper(trim($couponCode)))
+                    ->where('is_active', true)
+                    ->first();
+
+                if ($coupon === null) {
+                    throw new InvalidArgumentException('This coupon does not exist or is not active.');
+                }
+
+                $minimumAmount = Money::fromDecimal($coupon->minimum_amount);
+                if ($subtotal->isLessThan($minimumAmount)) {
+                    throw new InvalidArgumentException(
+                        "This coupon requires a minimum subtotal of {$minimumAmount->toDecimal()}.",
+                    );
+                }
+
+                $discount = $subtotal->percentage($coupon->percent);
+            }
+
+            $total = $subtotal->minus($discount);
+
             $order = Order::create([
                 'store_id' => $store->id,
                 'user_id' => $customer->id,
@@ -79,7 +107,11 @@ class OrderService
                 'currency' => 'BRL',
                 'subtotal' => $subtotal->toDecimal(),
                 'delivery_fee' => '0.00',
-                'total' => $subtotal->toDecimal(),
+                'total' => $total->toDecimal(),
+                'coupon_code' => $coupon?->code,
+                'coupon_percent' => $coupon?->percent,
+                'discount_amount' => $discount->isZero() ? null : $discount->toDecimal(),
+                'coupon_minimum_amount' => $coupon?->minimum_amount,
             ]);
 
             $order->statusHistories()->create([
