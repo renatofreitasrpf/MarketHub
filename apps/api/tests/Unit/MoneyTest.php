@@ -56,4 +56,12 @@ class MoneyTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         Money::fromDecimal('1.00')->minus(Money::fromDecimal('1.01'));
     }
+
+    public function test_percentage_rounds_half_up_to_cents(): void
+    {
+        $this->assertSame(
+            '1.40',
+            Money::fromDecimal('13.98')->percentage(10)->toDecimal(),
+        );
+    }
 }

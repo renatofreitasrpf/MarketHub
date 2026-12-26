@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreProduct;
@@ -30,6 +31,15 @@ class CatalogSeeder extends Seeder
                 [...$attributes, 'is_active' => true],
             );
         }
+
+        Coupon::updateOrCreate(
+            ['code' => 'MARKETHUB10'],
+            [
+                'percent' => 10,
+                'minimum_amount' => '50.00',
+                'is_active' => true,
+            ],
+        );
 
         foreach ([
             ['sku' => 'BAN-0001', 'name' => 'Banana prata', 'slug' => 'banana-prata', 'unit' => '1 kg', 'price' => '6.99', 'category' => 'frutas-e-verduras'],

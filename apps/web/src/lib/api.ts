@@ -93,7 +93,11 @@ export interface LoginResponse {
 
 export interface OrderResponse {
   data: {
+    coupon_code: string | null
+    coupon_minimum_amount: string | null
+    coupon_percent: number | null
     delivery_fee: string
+    discount_amount: string | null
     fulfillment_method: 'delivery' | 'pickup'
     id: number
     payment_method: string
@@ -105,10 +109,14 @@ export interface OrderResponse {
 }
 
 export interface CustomerOrder {
+  coupon_code: string | null
+  coupon_minimum_amount: string | null
+  coupon_percent: number | null
   created_at: string
   currency: string
   delivery_address: string | null
   delivery_fee: string
+  discount_amount: string | null
   fulfillment_method: 'delivery' | 'pickup'
   id: number
   items: Array<{

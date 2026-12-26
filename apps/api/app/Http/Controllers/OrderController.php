@@ -29,6 +29,7 @@ class OrderController extends Controller
                 'min:10',
                 'max:1000',
             ],
+            'coupon_code' => ['nullable', 'string', 'max:64'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*' => ['required', 'array:product_id,quantity'],
             'items.*.product_id' => ['required', 'integer', 'min:1', 'distinct'],
@@ -43,6 +44,9 @@ class OrderController extends Controller
             'subtotal' => ['prohibited'],
             'delivery_fee' => ['prohibited'],
             'total' => ['prohibited'],
+            'coupon_percent' => ['prohibited'],
+            'discount_amount' => ['prohibited'],
+            'coupon_minimum_amount' => ['prohibited'],
             'store_id' => ['prohibited'],
             'user_id' => ['prohibited'],
             'currency' => ['prohibited'],
@@ -58,6 +62,7 @@ class OrderController extends Controller
                 FulfillmentMethod::from($validated['fulfillment_method']),
                 $validated['delivery_address'] ?? null,
                 $validated['items'],
+                $validated['coupon_code'] ?? null,
             );
         } catch (UnavailableOrderProductException $exception) {
             return response()->json([

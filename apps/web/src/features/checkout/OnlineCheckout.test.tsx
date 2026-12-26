@@ -37,6 +37,7 @@ function installCheckoutMock(failOrder = false) {
 
     if (url.pathname.endsWith('/orders')) {
       const requestBody = JSON.parse(String(init?.body)) as {
+        coupon_code?: string
         fulfillment_method?: 'delivery' | 'pickup'
       }
       return {
@@ -45,14 +46,19 @@ function installCheckoutMock(failOrder = false) {
             ? { message: 'There is not enough stock to complete this order.' }
             : {
                 data: {
+                  coupon_code: requestBody.coupon_code ?? null,
+                  coupon_minimum_amount:
+                    requestBody.coupon_code ? '50.00' : null,
+                  coupon_percent: requestBody.coupon_code ? 10 : null,
                   delivery_fee: '0.00',
+                  discount_amount: requestBody.coupon_code ? '1.40' : null,
                   fulfillment_method: requestBody.fulfillment_method ?? 'pickup',
                   id: 42,
                   payment_method: 'simulated',
                   payment_status: 'paid',
                   status: 'confirmed',
                   subtotal: '13.98',
-                  total: '13.98',
+                  total: requestBody.coupon_code ? '12.58' : '13.98',
                 },
               },
         ok: !failOrder,
@@ -173,7 +179,40 @@ describe('online checkout', () => {
       delivery_address: 'Rua das Flores, 123, Centro',
       fulfillment_method: 'delivery',
     })
+
     expect(screen.getByText(/Entrega/)).toBeVisible()
+  })
+
+  it('sends a coupon code and displays the server-confirmed discount', async () => {
+    const user = userEvent.setup()
+    const fetchMock = installCheckoutMock()
+    render(
+      <OnlineCheckout
+        entries={entries}
+        onBack={vi.fn()}
+        onComplete={vi.fn()}
+        onContinueShopping={vi.fn()}
+      />,
+    )
+
+    await login(user)
+    await user.type(screen.getByLabelText('Cupom de desconto'), 'MARKETHUB10')
+    await user.click(screen.getByRole('button', { name: 'Confirmar pedido' }))
+
+    expect(
+      await screen.findByRole('heading', { name: /Obrigado, Cliente Teste/ }),
+    ).toBeVisible()
+    expect(screen.getByText(/Cupom MARKETHUB10/)).toBeVisible()
+    expect(screen.getByText(/desconto de R\$ 1,40/)).toBeVisible()
+
+    const order = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/stores/mercado-central/orders'),
+    )
+    const orderBody = JSON.parse(String(order?.[1]?.body)) as Record<
+      string,
+      unknown
+    >
+    expect(orderBody.coupon_code).toBe('MARKETHUB10')
   })
 
   it('keeps the checkout open and reports stock conflicts from the API', async () => {

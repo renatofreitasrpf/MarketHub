@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\FulfillmentMethod;
 use App\Enums\InventoryMovementType;
 use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreProduct;
@@ -34,12 +35,20 @@ class OrderApiTest extends TestCase
         $this->withToken($token)
             ->postJson($path, [
                 'fulfillment_method' => 'pickup',
+                'coupon_percent' => 99,
+                'discount_amount' => '99.00',
+                'coupon_minimum_amount' => '0.00',
                 'items' => [
                     ['product_id' => $firstOffer->product_id, 'quantity' => '2.000', 'price' => '0.01'],
                 ],
             ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('items.0');
+            ->assertJsonValidationErrors([
+                'items.0',
+                'coupon_percent',
+                'discount_amount',
+                'coupon_minimum_amount',
+            ]);
 
         $response = $this->withToken($token)
             ->postJson($path, [
@@ -109,6 +118,87 @@ class OrderApiTest extends TestCase
             'id' => $response->json('data.id'),
             'delivery_address' => $address,
         ]);
+    }
+
+    public function test_coupon_applies_percentage_when_minimum_subtotal_is_met(): void
+    {
+        $store = $this->createStore();
+        $offer = $this->createOffer($store, '50.00');
+        $this->receiveStock($offer, '1.000');
+        $customer = User::factory()->create();
+        Coupon::create([
+            'code' => 'MARKETHUB10',
+            'percent' => 10,
+            'minimum_amount' => '50.00',
+            'is_active' => true,
+        ]);
+
+        $response = $this->withToken($customer->createToken('customer')->plainTextToken)
+            ->postJson("/api/v1/stores/{$store->slug}/orders", [
+                'fulfillment_method' => 'pickup',
+                'coupon_code' => ' markethub10 ',
+                'items' => [['product_id' => $offer->product_id, 'quantity' => '1']],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.subtotal', '50.00')
+            ->assertJsonPath('data.coupon_code', 'MARKETHUB10')
+            ->assertJsonPath('data.coupon_percent', 10)
+            ->assertJsonPath('data.discount_amount', '5.00')
+            ->assertJsonPath('data.coupon_minimum_amount', '50.00')
+            ->assertJsonPath('data.total', '45.00');
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $response->json('data.id'),
+            'coupon_code' => 'MARKETHUB10',
+            'coupon_percent' => 10,
+            'discount_amount' => '5.00',
+            'coupon_minimum_amount' => '50.00',
+            'total' => '45.00',
+        ]);
+    }
+
+    public function test_coupon_rejects_a_subtotal_below_the_minimum(): void
+    {
+        $store = $this->createStore();
+        $offer = $this->createOffer($store, '49.99');
+        $this->receiveStock($offer, '1.000');
+        $customer = User::factory()->create();
+        Coupon::create([
+            'code' => 'MARKETHUB10',
+            'percent' => 10,
+            'minimum_amount' => '50.00',
+            'is_active' => true,
+        ]);
+
+        $this->withToken($customer->createToken('customer')->plainTextToken)
+            ->postJson("/api/v1/stores/{$store->slug}/orders", [
+                'fulfillment_method' => 'pickup',
+                'coupon_code' => 'MARKETHUB10',
+                'items' => [['product_id' => $offer->product_id, 'quantity' => '1']],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'This coupon requires a minimum subtotal of 50.00.');
+
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_coupon_rejects_an_unknown_or_inactive_code(): void
+    {
+        $store = $this->createStore();
+        $offer = $this->createOffer($store, '50.00');
+        $this->receiveStock($offer, '1.000');
+        $customer = User::factory()->create();
+
+        $this->withToken($customer->createToken('customer')->plainTextToken)
+            ->postJson("/api/v1/stores/{$store->slug}/orders", [
+                'fulfillment_method' => 'pickup',
+                'coupon_code' => 'UNKNOWN',
+                'items' => [['product_id' => $offer->product_id, 'quantity' => '1']],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'This coupon does not exist or is not active.');
+
+        $this->assertDatabaseCount('orders', 0);
     }
 
     public function test_insufficient_stock_rolls_back_the_entire_multi_item_order_and_ledger(): void

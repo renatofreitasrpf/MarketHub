@@ -493,6 +493,13 @@ export function StoreOrdersDashboard({
                           <span className="font-semibold">Subtotal:</span>{' '}
                           {currencyLabel(order.subtotal)}
                         </p>
+                        {order.coupon_code && order.discount_amount && (
+                          <p>
+                            <span className="font-semibold">Cupom:</span>{' '}
+                            {order.coupon_code} · desconto{' '}
+                            {currencyLabel(order.discount_amount)}
+                          </p>
+                        )}
                       </div>
 
                       <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[#edf0eb] pt-4">
