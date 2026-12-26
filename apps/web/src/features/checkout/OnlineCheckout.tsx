@@ -396,6 +396,7 @@ export function OnlineCheckout({
                           Cupom de desconto
                         </span>
                         <input
+                          aria-label="Cupom de desconto"
                           className="w-full rounded-xl border border-[#dbe5dc] px-4 py-3 text-sm outline-none transition placeholder:text-[#a0aaa2] focus:border-[#70a77a] focus:ring-2 focus:ring-[#70a77a]/20"
                           maxLength={64}
                           onChange={(event) => setCouponCode(event.target.value)}
