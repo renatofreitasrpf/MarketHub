@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, CheckCircle2, ShoppingBag, Truck } from 'lucide-react'
 import { formatCurrency } from '../../lib/currency'
 import {
   defaultStoreSlug,
   requestJson,
+  type CustomerAddress,
+  type CustomerAddressesResponse,
   type LoginResponse,
   type OrderResponse,
 } from '../../lib/api'
@@ -19,6 +21,20 @@ type OnlineCheckoutProps = {
 
 type AuthMode = 'login' | 'register'
 type FulfillmentMethod = 'delivery' | 'pickup'
+type AddressMode = 'saved' | 'manual'
+
+function formatAddress(address: CustomerAddress): string {
+  return [
+    address.recipient_name,
+    address.address_line1,
+    address.address_line2,
+    address.city,
+    address.state,
+    address.postal_code,
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(', ')
+}
 
 export function OnlineCheckout({
   entries,
@@ -37,10 +53,57 @@ export function OnlineCheckout({
   const [fulfillmentMethod, setFulfillmentMethod] =
     useState<FulfillmentMethod>('pickup')
   const [deliveryAddress, setDeliveryAddress] = useState('')
+  const [addresses, setAddresses] = useState<CustomerAddress[]>([])
+  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null)
+  const [addressMode, setAddressMode] = useState<AddressMode>('manual')
+  const [isLoadingAddresses, setIsLoadingAddresses] = useState(false)
+  const [addressError, setAddressError] = useState('')
   const [couponCode, setCouponCode] = useState('')
   const [order, setOrder] = useState<OrderResponse['data'] | null>(null)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (!token) {
+      return
+    }
+
+    let cancelled = false
+    setIsLoadingAddresses(true)
+    setAddressError('')
+
+    requestJson<CustomerAddressesResponse>('/auth/addresses', { token })
+      .then((response) => {
+        if (cancelled) {
+          return
+        }
+
+        setAddresses(response.data)
+        const defaultAddress =
+          response.data.find((address) => address.is_default) ?? response.data[0]
+        setSelectedAddressId(defaultAddress?.id ?? null)
+        setAddressMode(defaultAddress ? 'saved' : 'manual')
+      })
+      .catch((requestError) => {
+        if (!cancelled) {
+          setAddressError(
+            requestError instanceof Error
+              ? requestError.message
+              : 'Não foi possível carregar os endereços salvos.',
+          )
+          setAddressMode('manual')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingAddresses(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [token])
 
   const handleAuthentication = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -83,6 +146,20 @@ export function OnlineCheckout({
     setIsSubmitting(true)
 
     try {
+      const selectedAddress = addresses.find(
+        (address) => address.id === selectedAddressId,
+      )
+      const resolvedDeliveryAddress =
+        fulfillmentMethod === 'delivery' && addressMode === 'saved'
+          ? selectedAddress
+            ? formatAddress(selectedAddress)
+            : ''
+          : deliveryAddress.trim()
+
+      if (fulfillmentMethod === 'delivery' && !resolvedDeliveryAddress) {
+        throw new Error('Selecione um endereço salvo ou informe outro endereço.')
+      }
+
       const result = await requestJson<OrderResponse>(
         `/stores/${encodeURIComponent(defaultStoreSlug)}/orders`,
         {
@@ -91,7 +168,7 @@ export function OnlineCheckout({
           body: {
             fulfillment_method: fulfillmentMethod,
             ...(fulfillmentMethod === 'delivery'
-              ? { delivery_address: deliveryAddress.trim() }
+              ? { delivery_address: resolvedDeliveryAddress }
               : {}),
             ...(couponCode.trim() ? { coupon_code: couponCode.trim() } : {}),
             items: entries.map(({ product, quantity }) => ({
@@ -375,18 +452,96 @@ export function OnlineCheckout({
                         </label>
                       </fieldset>
                       {fulfillmentMethod === 'delivery' && (
-                        <label className="block text-sm font-medium text-[#52655a]">
-                          Endereço de entrega
-                          <textarea
-                            autoComplete="street-address"
-                            className="mt-1.5 min-h-24 w-full resize-y rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
-                            maxLength={1000}
-                            minLength={10}
-                            onChange={(event) => setDeliveryAddress(event.target.value)}
-                            required
-                            value={deliveryAddress}
-                          />
-                        </label>
+                        <div className="space-y-4">
+                          {isLoadingAddresses ? (
+                            <p className="text-sm text-[#78877c]">
+                              Carregando endereços salvos…
+                            </p>
+                          ) : addresses.length > 0 ? (
+                            <>
+                              <fieldset className="space-y-2">
+                                <legend className="text-sm font-semibold text-[#52655a]">
+                                  Endereço de entrega
+                                </legend>
+                                <label className="flex items-center gap-2 text-sm text-[#52655a]">
+                                  <input
+                                    checked={addressMode === 'saved'}
+                                    name="address-mode"
+                                    onChange={() => setAddressMode('saved')}
+                                    type="radio"
+                                  />
+                                  Usar endereço salvo
+                                </label>
+                                <label className="flex items-center gap-2 text-sm text-[#52655a]">
+                                  <input
+                                    checked={addressMode === 'manual'}
+                                    name="address-mode"
+                                    onChange={() => setAddressMode('manual')}
+                                    type="radio"
+                                  />
+                                  Digitar outro endereço
+                                </label>
+                              </fieldset>
+                              {addressMode === 'saved' ? (
+                                <label className="block text-sm font-medium text-[#52655a]">
+                                  Endereço salvo
+                                  <select
+                                    aria-label="Endereço salvo"
+                                    className="mt-1.5 w-full rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
+                                    onChange={(event) =>
+                                      setSelectedAddressId(Number(event.target.value))
+                                    }
+                                    value={selectedAddressId ?? ''}
+                                  >
+                                    {addresses.map((address) => (
+                                      <option key={address.id} value={address.id}>
+                                        {address.label || 'Endereço'}
+                                        {address.is_default ? ' · padrão' : ''}
+                                        {' — '}
+                                        {address.address_line1}, {address.city}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                              ) : (
+                                <label className="block text-sm font-medium text-[#52655a]">
+                                  Endereço de entrega
+                                  <textarea
+                                    autoComplete="street-address"
+                                    className="mt-1.5 min-h-24 w-full resize-y rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
+                                    maxLength={1000}
+                                    minLength={10}
+                                    onChange={(event) =>
+                                      setDeliveryAddress(event.target.value)
+                                    }
+                                    required
+                                    value={deliveryAddress}
+                                  />
+                                </label>
+                              )}
+                            </>
+                          ) : (
+                            <label className="block text-sm font-medium text-[#52655a]">
+                              Endereço de entrega
+                              <textarea
+                                autoComplete="street-address"
+                                className="mt-1.5 min-h-24 w-full resize-y rounded-xl border border-[#dfe7df] px-3.5 py-3 text-sm outline-none transition focus:border-[#70a77a] focus:ring-4 focus:ring-[#70a77a]/10"
+                                maxLength={1000}
+                                minLength={10}
+                                onChange={(event) =>
+                                  setDeliveryAddress(event.target.value)
+                                }
+                                required
+                                value={deliveryAddress}
+                              />
+                            </label>
+                          )}
+                          {addressError && (
+                            <p className="text-xs text-[#8b3d34]" role="alert">
+                              {addressError}
+                            </p>
+                          )}
+                        </div>
                       )}
                       <p className="rounded-xl bg-[#f7f8f3] px-4 py-3 text-xs leading-5 text-[#68796e]">
                         A API valida o estoque e calcula os preços e o total final. O pagamento deste MVP é simulado.

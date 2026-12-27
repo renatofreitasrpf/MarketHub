@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { CustomerAddress } from '../../lib/api'
 import type { CartEntry } from '../catalog/products'
 import { OnlineCheckout } from './OnlineCheckout'
 
@@ -20,7 +21,10 @@ const entries: CartEntry[] = [
   },
 ]
 
-function installCheckoutMock(failOrder = false) {
+function installCheckoutMock(
+  failOrder = false,
+  addresses: CustomerAddress[] = [],
+) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input))
     if (url.pathname.endsWith('/auth/login') || url.pathname.endsWith('/auth/register')) {
@@ -32,6 +36,14 @@ function installCheckoutMock(failOrder = false) {
         }),
         ok: true,
         status: url.pathname.endsWith('/auth/register') ? 201 : 200,
+      } as Response
+    }
+
+    if (url.pathname.endsWith('/auth/addresses')) {
+      return {
+        json: async () => ({ data: addresses }),
+        ok: true,
+        status: 200,
       } as Response
     }
 
@@ -181,6 +193,59 @@ describe('online checkout', () => {
     })
 
     expect(screen.getByText(/Entrega/)).toBeVisible()
+  })
+
+  it('uses a saved default address for delivery', async () => {
+    const user = userEvent.setup()
+    const fetchMock = installCheckoutMock(false, [
+      {
+        id: 3,
+        label: 'Casa',
+        recipient_name: 'Cliente Teste',
+        address_line1: 'Rua das Flores, 123',
+        address_line2: 'Apto 10',
+        city: 'São Paulo',
+        state: 'SP',
+        postal_code: '01000-000',
+        is_default: true,
+        is_active: true,
+      },
+    ])
+    render(
+      <OnlineCheckout
+        entries={entries}
+        onBack={vi.fn()}
+        onComplete={vi.fn()}
+        onContinueShopping={vi.fn()}
+      />,
+    )
+
+    await login(user)
+    await user.click(
+      screen.getByRole('radio', { name: /Receber em casa/ }),
+    )
+    await user.selectOptions(
+      await screen.findByLabelText('Endereço salvo'),
+      '3',
+    )
+    await user.click(screen.getByRole('button', { name: 'Confirmar pedido' }))
+
+    expect(
+      await screen.findByRole('heading', { name: /Obrigado, Cliente Teste/ }),
+    ).toBeVisible()
+
+    const order = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/stores/mercado-central/orders'),
+    )
+    const orderBody = JSON.parse(String(order?.[1]?.body)) as Record<
+      string,
+      unknown
+    >
+    expect(orderBody).toMatchObject({
+      delivery_address:
+        'Cliente Teste, Rua das Flores, 123, Apto 10, São Paulo, SP, 01000-000',
+      fulfillment_method: 'delivery',
+    })
   })
 
   it('sends a coupon code and displays the server-confirmed discount', async () => {
