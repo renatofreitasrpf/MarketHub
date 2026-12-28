@@ -9,6 +9,8 @@ export const apiBaseUrl = configuredApiBaseUrl
 export const defaultStoreSlug =
   import.meta.env.VITE_STORE_SLUG?.trim() || 'mercado-central'
 
+export const apiRequestTimeoutMs = 30_000
+
 type RequestOptions = {
   body?: unknown
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
@@ -57,28 +59,46 @@ export async function requestJson<T>(
     headers.set('Content-Type', 'application/json')
   }
 
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    method: options.method ?? 'GET',
-    headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-  })
+  const controller = new AbortController()
+  const timeoutId = window.setTimeout(() => controller.abort(), apiRequestTimeoutMs)
 
-  if (response.status === 204) {
-    return undefined as T
-  }
-
-  let payload: unknown
   try {
-    payload = await response.json()
-  } catch {
-    throw new Error('A API retornou uma resposta que não é JSON válido.')
-  }
+    const response = await fetch(`${apiBaseUrl}${path}`, {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: controller.signal,
+    })
 
-  if (!response.ok) {
-    throw new Error(errorMessage(payload, response.status))
-  }
+    if (response.status === 204) {
+      return undefined as T
+    }
 
-  return payload as T
+    let payload: unknown
+    try {
+      payload = await response.json()
+    } catch {
+      if (controller.signal.aborted) {
+        throw new Error('A API demorou mais de 30 segundos para responder. Tente novamente.')
+      }
+
+      throw new Error('A API retornou uma resposta que não é JSON válido.')
+    }
+
+    if (!response.ok) {
+      throw new Error(errorMessage(payload, response.status))
+    }
+
+    return payload as T
+  } catch (requestError) {
+    if (controller.signal.aborted) {
+      throw new Error('A API demorou mais de 30 segundos para responder. Tente novamente.')
+    }
+
+    throw requestError
+  } finally {
+    window.clearTimeout(timeoutId)
+  }
 }
 
 export interface LoginResponse {
