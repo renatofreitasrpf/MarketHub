@@ -6,6 +6,10 @@ AI is used as a supporting tool for planning, implementation, documentation, rev
 
 [Open the live demo](https://renatofreitasrpf.github.io/MarketHub/).
 
+![MarketHub preview: a digital storefront for supermarket shopping](apps/web/public/markethub-social.png)
+
+[LinkedIn launch article (Portuguese draft)](docs/ARTIGO_LINKEDIN.md).
+
 The demo covers one store at a time and brings together catalog, inventory, online shopping, order operations, point of sale, and reporting through incremental deliveries.
 
 ## Technology stack
@@ -13,7 +17,7 @@ The demo covers one store at a time and brings together catalog, inventory, onli
 - **Web:** React, TypeScript, and Tailwind CSS
 - **API:** PHP and Laravel, with Laravel Sanctum for authentication
 - **Data:** PostgreSQL on Neon for hosting; SQLite for local development
-- **Quality:** Pest or PHPUnit for the API, frontend tests, and GitHub Actions
+- **Quality:** PHPUnit for the API, frontend tests, lint/build, and GitHub Actions
 - **Local development:** Docker
 - **Hosting:** static frontend on GitHub Pages; API and database hosted separately
 
