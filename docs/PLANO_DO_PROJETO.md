@@ -2,131 +2,77 @@
 
 ## Visão do produto
 
-O MarketHub será um sistema híbrido para supermercados: clientes fazem compras online e funcionários registram vendas presenciais. Ambos os canais usam o mesmo catálogo e controle de estoque, com pedidos, vendas e relatórios centralizados.
+O MarketHub é uma demonstração de plataforma híbrida para supermercados. Clientes podem consultar o catálogo, montar pedidos online e acompanhar compras; funcionários operam pedidos, estoque e vendas presenciais. Os canais compartilham catálogo e saldo por loja, enquanto a API mantém as regras de negócio e autorização.
 
-O projeto deve demonstrar desenvolvimento de software assistido por IA com entregas reais, revisáveis e incrementais. IA é uma ferramenta do processo de desenvolvimento, não uma funcionalidade presumida do produto. Cada mudança deve ser compreendida, testada e revisada antes de ser integrada.
+O repositório também demonstra desenvolvimento de software assistido por IA por meio de mudanças pequenas, revisáveis e verificadas. IA é ferramenta do processo, não funcionalidade presumida do produto. Decisões, responsabilidade e validação permanecem com o mantenedor.
 
-## Escopo inicial acordado
+## Estado atual
 
-- Começar com uma loja, mantendo o modelo preparado para várias lojas.
-- Entregar o PDV completo em etapas, incluindo turnos de caixa e fechamento.
-- Simular pagamentos online no MVP; integrar um provedor real em uma etapa posterior.
-- Priorizar um MVP funcional e evoluir para uma plataforma mais completa sem concentrar todo o escopo em uma única entrega.
+O escopo principal de demonstração está implementado e publicado: catálogo, contas e permissões, estoque, checkout e histórico de pedidos, cupom de demonstração, fila operacional, PDV, relatórios e trilha de atividades. O frontend estático é publicado no GitHub Pages; a API e o PostgreSQL usam Render e Neon. A demonstração usa pagamentos simulados e infraestrutura gratuita, portanto não representa um sistema de produção com disponibilidade garantida nem deve armazenar dados reais de clientes.
+
+| Área | Estado | Observações |
+| --- | --- | --- |
+| Fundação, autenticação e autorização | Implementado | Cadastro de cliente, Sanctum, papéis e permissões compostas/limitadas à loja. |
+| Catálogo e estoque | Implementado | Ofertas por loja, saldo, movimentações rastreáveis e limites de reposição. |
+| Compra online | Implementado para demonstração | Entrega/retirada, endereço salvo ou manual, histórico, cupom `MARKETHUB10` e pagamento simulado. |
+| Operação de pedidos | Implementado | Fila, transições permitidas, histórico e cancelamento antes da preparação. |
+| PDV e caixa | Implementado | Turnos, movimentos de caixa, formas de pagamento, venda e conciliação. |
+| Relatórios e auditoria | Implementado | Consultas limitadas à loja e trilha de ações operacionais. |
+| Produção comercial | Fora do escopo atual | Pagamento real, operação multi-loja ativa, SLA e tratamento de dados reais exigem trabalho próprio. |
 
 ## Usuários e permissões
 
-- **Cliente:** conta, perfil, endereços, catálogo, carrinho e histórico de compras.
-- **Administrador:** configuração e acesso completo.
-- **Gerente:** operação da loja, equipe e relatórios.
-- **Estoquista:** catálogo e movimentações de estoque.
-- **Atendente/caixa:** pedidos, atendimento e operação do PDV conforme a permissão.
+- **Cliente:** conta, perfil, endereços privados, catálogo e histórico de compras.
+- **Administrador:** configuração e acesso administrativo autorizado.
+- **Gerente:** operação da loja, equipe e relatórios conforme permissões.
+- **Estoquista:** catálogo e movimentações de estoque conforme permissões.
+- **Atendente/caixa:** pedidos, atendimento e PDV conforme permissões.
 
-As permissões devem ser aplicadas no servidor, não apenas escondidas na interface. O desenho deve permitir atribuir mais de uma permissão a um funcionário sem espalhar verificações de cargo por toda a aplicação.
+As permissões são aplicadas no servidor, não apenas ocultadas na interface. Papéis são compostos por permissões, podem ser limitados a uma loja e só podem ser concedidos por uma pessoa autorizada. O cadastro público cria contas de cliente sem permissões de funcionário. A criação do primeiro administrador exige configuração explícita; credenciais padrão não são armazenadas no repositório.
 
-Contas de cliente podem ser criadas pelo cadastro público, sem receber permissões de funcionário. Papéis são compostos por permissões, podem ser atribuídos por loja e só podem ser concedidos por alguém autorizado; a criação do primeiro administrador é feita pelo console local, sem credenciais padrão no repositório.
+## Arquitetura e tecnologias adotadas
 
-## Principais áreas funcionais
+- **Monorepo:** frontend, API, automações e documentação evoluem juntos.
+- **Backend:** monólito modular em Laravel; evitar microsserviços sem necessidade concreta.
+- **Frontend:** React e TypeScript; consome API versionada e pode ser publicado como site estático.
+- **Persistência:** SQLite para desenvolvimento local; PostgreSQL no workflow de CI e na demonstração hospedada.
+- **Autenticação:** Laravel Sanctum. Tokens do cliente permanecem em memória no navegador.
+- **Qualidade:** PHPUnit/Pest no backend, testes do frontend, lint/build e GitHub Actions.
+- **Hospedagem da demonstração:** GitHub Pages, Render e Neon; serviços gratuitos podem suspender ou reduzir disponibilidade.
 
-1. **Catálogo:** produtos, categorias, descrição, imagem, preço e disponibilidade.
-2. **Estoque:** quantidade por loja, limites de reposição, entradas, saídas, ajustes e histórico de movimentações.
-3. **Comércio online:** carrinho, entrega ou retirada, checkout, cupons, pedidos e acompanhamento.
-4. **PDV:** abertura e fechamento de turno, vendas, formas de pagamento, comprovantes e conciliação de caixa.
-5. **Operação:** fila de pedidos, preparação, conclusão e cancelamento.
-6. **Relatórios:** vendas, faturamento, produtos mais vendidos e alertas de estoque.
-7. **Auditoria:** registro de ações relevantes feitas por funcionários.
+## Domínios funcionais
 
-## Princípios de arquitetura
+1. **Catálogo:** produtos e categorias compartilhados; preço e disponibilidade por oferta de loja.
+2. **Estoque:** saldos por oferta, recebimentos, vendas, perdas, ajustes e histórico append-only.
+3. **Comércio online:** carrinho, entrega ou retirada, checkout autoritativo, cupom, pedido e acompanhamento.
+4. **PDV:** turno de caixa, venda presencial, formas de pagamento e conciliação.
+5. **Operação:** fila de pedidos, transições, cancelamento e histórico.
+6. **Relatórios:** vendas, produtos mais vendidos e alertas de estoque com escopo de loja.
+7. **Auditoria:** registro de ações relevantes de funcionários sem copiar dados sensíveis desnecessários.
 
-- **Monorepo:** frontend, API e documentação evoluem juntos e podem ser entregues em PRs coerentes.
-- **Monólito modular no backend:** iniciar com uma API Laravel organizada por domínios; evitar microsserviços antes de haver necessidade concreta.
-- **Frontend e API desacoplados:** React/TypeScript consome uma API Laravel versionada. O frontend pode ser publicado como site estático e a API/banco ficam em hospedagem externa.
-- **MySQL como fonte de verdade:** preços, descontos, totais, permissões e disponibilidade são sempre validados no servidor.
-- **Estoque rastreável:** registrar movimentações com origem e referência. Compras online e vendas no PDV devem atualizar o mesmo estoque sem duplicar baixas.
-- **Operações atômicas:** validar disponibilidade e reservar/baixar estoque na mesma transação que cria ou confirma a operação, prevenindo venda acima do saldo em requisições concorrentes.
-- **Pedidos históricos consistentes:** guardar nos itens do pedido o preço e a descrição aplicados no momento da compra, sem depender de valores atuais do catálogo.
-- **Evolução segura:** o modelo inclui identificação da loja desde o início; funcionalidades multi-loja ficam para depois do fluxo de uma loja estar validado.
+## Princípios de qualidade e segurança
 
-## Tecnologias previstas
+- Validar entrada, autorização, preços, descontos, totais e disponibilidade no servidor; nunca confiar nos valores calculados pelo navegador.
+- Usar transações e bloqueios para mudanças relacionadas a estoque, pedidos, caixa e dados concorrentes.
+- Guardar snapshots de preço e descrição nos itens históricos do pedido.
+- Manter dados de clientes isolados por proprietário e dados operacionais limitados à loja autorizada.
+- Não armazenar segredos no Git; fornecer apenas valores de exemplo não sensíveis.
+- Testar autenticação, autorização, dinheiro, cupons, concorrência, transições e fechamento de caixa.
+- Exigir formatação, testes e build aplicáveis na CI antes de integrar mudanças.
+- Documentar configuração, contratos, limitações conhecidas e decisões relevantes.
 
-| Área | Tecnologia |
-| --- | --- |
-| Interface | React, TypeScript, Tailwind CSS |
-| API e regras de negócio | PHP, Laravel |
-| Autenticação | Laravel Sanctum |
-| Banco de dados | MySQL |
-| Testes do backend | Pest ou PHPUnit |
-| Testes do frontend | Ferramentas compatíveis com React/TypeScript, definidas no bootstrap |
-| Ambiente local | Docker |
-| Integração contínua | GitHub Actions |
-| Hospedagem web | GitHub Pages |
-| Hospedagem da API e banco | Provedor externo, a definir antes da publicação |
+## Evolução futura
 
-## Entregas por etapa
+Estas frentes não são promessa de produção nem bloqueiam a demonstração atual; devem ser avaliadas e planejadas separadamente:
 
-### Etapa 0 — Fundação
-
-- Inicializar o repositório e registrar decisões de produto e arquitetura.
-- Definir estrutura do monorepo, comandos de desenvolvimento e configuração local.
-- Manter o README disponível em português e inglês.
-- Preparar formatação, testes, verificações automáticas e documentação para contribuição.
-
-### Etapa 1 — Acesso, catálogo e estoque
-
-- Autenticação de clientes e funcionários e permissões por funcionalidade.
-- Gestão de produtos e categorias.
-- Quantidade por loja, ajustes, entradas, saídas e trilha de movimentações.
-- Catálogo público com busca, categorias e disponibilidade.
-
-### Etapa 2 — Compras online
-
-- Carrinho e cálculos autoritativos no servidor.
-- Checkout com validação de estoque, endereço e opção de entrega ou retirada.
-- Pagamento simulado, histórico e acompanhamento de pedidos.
-- Cupons com regras validadas no backend.
-- Testes para concorrência de estoque, alteração indevida de preço e cancelamento.
-
-### Etapa 3 — Operação de pedidos
-
-- Recebimento, confirmação, preparação, conclusão e cancelamento.
-- Ações permitidas por estado e permissão, com histórico de alterações.
-- Alertas operacionais para pedidos pendentes e estoque baixo.
-
-### Etapa 4 — PDV presencial
-
-- Abrir e fechar turnos de caixa com usuário e valores registrados.
-- Registrar venda presencial usando catálogo e estoque compartilhados.
-- Suportar formas de pagamento e comprovantes; registrar entradas, retiradas e divergências de caixa.
-- Impedir vendas sem saldo e manter trilha de auditoria para cancelamentos e ajustes.
-
-### Etapa 5 — Relatórios e ampliação
-
-- Indicadores de vendas, faturamento, itens mais vendidos e estoque.
-- Filtros por período, loja, canal e funcionário conforme a permissão.
-- Avaliar multi-loja, gateway de pagamento real e outras melhorias com base no MVP.
-
-## Qualidade e segurança
-
-- Testar regras de negócio no backend e interações principais no frontend.
-- Cobrir autenticação, autorização, preços, cupons, estoque concorrente, transições de pedido e fechamento de caixa.
-- Validar todas as entradas no servidor; não confiar em valores de preço ou total enviados pelo navegador.
-- Usar transações para operações que alterem pedido e estoque.
-- Não armazenar segredos no repositório; documentar variáveis de ambiente com exemplos sem credenciais.
-- Manter logs de auditoria para operações administrativas e financeiras sem registrar dados sensíveis desnecessários.
-- Usar verificações de formatação, testes e build na CI antes de integrar mudanças.
-- Documentar configuração local, API, decisões relevantes e limitações conhecidas.
+- Integração de pagamento real, incluindo idempotência, webhooks, reconciliação e tratamento de falhas.
+- Operação multi-loja efetiva e revisão de isolamento/relatórios para cada contexto.
+- Hospedagem com disponibilidade, backup, monitoramento e política de dados compatíveis com uso comercial.
+- Melhorias de acessibilidade, observabilidade, desempenho e experiência conforme evidências de uso.
 
 ## Fluxo de desenvolvimento
 
-- Criar branches para funcionalidades ou correções com escopo claro.
-- Fazer commits pequenos o bastante para explicar uma mudança coerente, sem criar commits artificiais.
-- Abrir PRs quando houver remoto configurado e a mudança estiver revisável; incluir contexto, verificações e riscos.
-- Integrar trabalho apenas depois de revisar o diff e executar as verificações aplicáveis.
-- Atualizar este plano quando decisões de produto ou escopo mudarem.
-
-## Fora do MVP inicial
-
-- Gateway de pagamento real.
-- Operação multi-loja ativa.
-- Aplicativo mobile nativo.
-- Microsserviços.
-- Automações ou recursos de IA voltados ao cliente sem requisito validado.
+- Criar branches com escopo claro e commits coerentes, atribuídos ao mantenedor, sem trailers de coautoria de IA.
+- Abrir PRs com contexto, verificações e limitações; revisar o diff antes de integrar.
+- Integrar somente após os checks aplicáveis passarem, salvo exceção documentada.
+- Atualizar este plano quando o escopo ou o estado real do produto mudar.
