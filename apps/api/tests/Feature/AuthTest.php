@@ -8,6 +8,7 @@ use App\Models\Store;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
@@ -124,6 +125,126 @@ class AuthTest extends TestCase
             'id' => $address->id,
             'recipient_name' => 'Dono Original',
             'is_active' => true,
+        ]);
+    }
+
+    public function test_customer_can_partially_update_an_address_without_clearing_its_default(): void
+    {
+        $customer = User::factory()->create();
+        $token = $customer->createToken('browser')->plainTextToken;
+        $defaultAddress = $customer->customerAddresses()->create([
+            'recipient_name' => 'Cliente',
+            'address_line1' => 'Rua das Flores, 123',
+            'city' => 'São Paulo',
+            'state' => 'SP',
+            'postal_code' => '01000-000',
+            'is_default' => true,
+        ]);
+        $otherAddress = $customer->customerAddresses()->create([
+            'recipient_name' => 'Cliente',
+            'address_line1' => 'Av. Paulista, 1000',
+            'city' => 'São Paulo',
+            'state' => 'SP',
+            'postal_code' => '01310-100',
+            'is_default' => false,
+        ]);
+
+        $this->withToken($token)
+            ->patchJson('/api/v1/auth/addresses/'.$defaultAddress->id, ['label' => 'Casa'])
+            ->assertOk()
+            ->assertJsonPath('data.label', 'Casa')
+            ->assertJsonPath('data.is_default', true);
+
+        $this->assertDatabaseHas('customer_addresses', [
+            'id' => $defaultAddress->id,
+            'label' => 'Casa',
+            'is_default' => true,
+        ]);
+        $this->assertDatabaseHas('customer_addresses', [
+            'id' => $otherAddress->id,
+            'is_default' => false,
+        ]);
+    }
+
+    public function test_customer_cannot_leave_active_addresses_without_a_default(): void
+    {
+        $customer = User::factory()->create();
+        $token = $customer->createToken('browser')->plainTextToken;
+        $defaultAddress = $customer->customerAddresses()->create([
+            'recipient_name' => 'Cliente',
+            'address_line1' => 'Rua das Flores, 123',
+            'city' => 'São Paulo',
+            'state' => 'SP',
+            'postal_code' => '01000-000',
+            'is_default' => true,
+        ]);
+        $otherAddress = $customer->customerAddresses()->create([
+            'recipient_name' => 'Cliente',
+            'address_line1' => 'Av. Paulista, 1000',
+            'city' => 'São Paulo',
+            'state' => 'SP',
+            'postal_code' => '01310-100',
+            'is_default' => false,
+        ]);
+
+        $this->withToken($token)
+            ->patchJson('/api/v1/auth/addresses/'.$defaultAddress->id, ['is_default' => false])
+            ->assertOk()
+            ->assertJsonPath('data.is_default', false);
+
+        $this->assertDatabaseHas('customer_addresses', [
+            'id' => $otherAddress->id,
+            'is_default' => true,
+        ]);
+
+        $this->withToken($token)
+            ->patchJson('/api/v1/auth/addresses/'.$otherAddress->id, ['is_default' => 0])
+            ->assertOk()
+            ->assertJsonPath('data.is_default', false);
+
+        $this->assertSame(
+            1,
+            $customer->customerAddresses()->where('is_active', true)->where('is_default', true)->count(),
+        );
+    }
+
+    public function test_customer_address_patch_requires_at_least_one_field(): void
+    {
+        $customer = User::factory()->create();
+        $token = $customer->createToken('browser')->plainTextToken;
+        $address = $customer->customerAddresses()->create([
+            'recipient_name' => 'Cliente',
+            'address_line1' => 'Rua das Flores, 123',
+            'city' => 'São Paulo',
+            'state' => 'SP',
+            'postal_code' => '01000-000',
+            'is_default' => true,
+        ]);
+
+        $this->withToken($token)
+            ->patchJson('/api/v1/auth/addresses/'.$address->id, [])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('address');
+    }
+
+    public function test_database_rejects_two_active_default_addresses_for_one_customer(): void
+    {
+        $customer = User::factory()->create();
+        $attributes = [
+            'recipient_name' => 'Cliente',
+            'address_line1' => 'Rua das Flores, 123',
+            'city' => 'São Paulo',
+            'state' => 'SP',
+            'postal_code' => '01000-000',
+            'is_default' => true,
+        ];
+
+        $customer->customerAddresses()->create($attributes);
+
+        $this->expectException(QueryException::class);
+        $customer->customerAddresses()->create([
+            ...$attributes,
+            'address_line1' => 'Av. Paulista, 1000',
         ]);
     }
 
