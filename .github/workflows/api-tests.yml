@@ -47,7 +47,7 @@ jobs:
       DB_SSLMODE: disable
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
