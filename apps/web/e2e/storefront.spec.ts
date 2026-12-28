@@ -25,6 +25,22 @@ test('loads the live catalog and keeps cart dialog keyboard-accessible', async (
   await expect(page.getByRole('button', { name: 'Abrir carrinho. 1 produto' })).toBeFocused()
 })
 
+test('keyboard users can skip storefront navigation to the main content', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('.')
+  await expect(
+    page.getByRole('heading', { name: 'Fresquinho na sua casa. Simples assim.' }),
+  ).toBeVisible()
+
+  const skipLink = page.getByRole('link', { name: 'Pular para o conteúdo principal' })
+  await page.keyboard.press('Tab')
+  await expect(skipLink).toBeFocused({ timeout: 5_000 })
+  await expect(skipLink).toBeVisible()
+  await page.keyboard.press('Enter')
+
+  await expect(page.locator('#main-content')).toBeFocused({ timeout: 5_000 })
+})
+
 test('searches the live catalog without horizontal overflow on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('.')

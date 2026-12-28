@@ -30,6 +30,34 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+:focus-visible {
+  outline: 3px solid #f3c76a;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #18362b;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  border-radius: 0.75rem;
+  background: #18362b;
+  padding: 0.75rem 1rem;
+  color: white;
+  font-size: 0.875rem;
+  font-weight: 700;
+  /* Keep the skip link in WebKit's sequential keyboard focus order. */
+  opacity: 0.01;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.skip-link:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 ::selection {
   color: #18362b;
   background: #d7e9d5;
@@ -38,5 +66,9 @@ button {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .skip-link {
+    transition: none;
   }
 }

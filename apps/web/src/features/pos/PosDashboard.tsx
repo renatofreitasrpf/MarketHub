@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { formatCurrency } from '../../lib/currency'
 import { createIdempotencyKey } from '../../lib/idempotency'
+import { SkipLink } from '../../components/SkipLink'
 import {
   defaultStoreSlug,
   requestJson,
@@ -293,7 +294,9 @@ export function PosDashboard({ onBack }: PosDashboardProps) {
 
   if (!session) {
     return (
-      <main className="min-h-screen bg-[#f7f8f3] px-4 py-8 text-[#18362b]">
+      <>
+      <SkipLink focusMainOnMount />
+      <main className="min-h-screen bg-[#f7f8f3] px-4 py-8 text-[#18362b]" id="main-content" tabIndex={-1}>
         <section className="mx-auto max-w-md rounded-3xl border border-[#e7ebe4] bg-white p-6 shadow-sm">
           <button className="inline-flex items-center gap-2 text-sm font-semibold" onClick={onBack} type="button">
             <ArrowLeft size={16} /> Voltar
@@ -320,11 +323,14 @@ export function PosDashboard({ onBack }: PosDashboardProps) {
           </form>
         </section>
       </main>
+      </>
     )
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f8f3] px-4 py-6 text-[#18362b] sm:px-6">
+    <>
+    <SkipLink focusMainOnMount />
+    <main className="min-h-screen bg-[#f7f8f3] px-4 py-6 text-[#18362b] sm:px-6" id="main-content" tabIndex={-1}>
       <div className="mx-auto max-w-7xl">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -441,5 +447,6 @@ export function PosDashboard({ onBack }: PosDashboardProps) {
         )}
       </div>
     </main>
+    </>
   )
 }

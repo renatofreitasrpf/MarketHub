@@ -86,15 +86,15 @@ Cada item contém evidência, arquivos, impacto, dependências, proposta, aceite
 - **Solução:** smoke E2E pós-deploy, sem mocks nem gravações, upload de diagnósticos em falha e teste de componente da restauração de foco.
 - **Aceite/testes:** lint, build e 49 testes web passaram antes do merge. Playwright na versão publicada anterior à correção passou em 5/6 e confirmou falha de foco em WebKit; a correção e o teste Vitest foram incluídos no PR #53. Após o merge `5a76b83`, o workflow pós-deploy `Web browser regression` (run 52302815233) passou 6/6 casos em 37,5 s. O escopo cobre catálogo/sacola, não autenticação, checkout ou PDV.
 
-### AUD-05 — Acessibilidade WCAG 2.2 AA não validada (P2, não iniciado)
+### AUD-05 — Acessibilidade WCAG 2.2 AA não validada (P2, parcialmente implementado; conformidade não declarada)
 
 - **Descrição/evidência:** marcação acessível existe em partes; não há relatório automatizado/manual de todas as views nem evidência de teclado/leitor de tela/contraste.
-- **Arquivos:** `apps/web/src/App.tsx`, `apps/web/src/features/**`, `apps/web/src/index.css`.
+- **Arquivos:** `apps/web/src/components/SkipLink.tsx`, `apps/web/src/App.tsx`, views de checkout/contas/administração/operação/PDV e `apps/web/src/index.css`.
 - **Impacto:** barreiras de uso podem persistir em loja, carrinho, checkout e painéis.
 - **Dependências:** roteiro e ferramenta de auditoria; critérios WCAG alinhados ao escopo.
-- **Solução:** revisar fluxo crítico com teclado, foco, nomes acessíveis, mensagens e contraste; corrigir findings verificáveis.
-- **Aceite/testes:** relatório por view, nenhum bloqueador crítico conhecido, validação manual de teclado e testes automatizados relevantes.
-
+- **Solução/status:** link para pular navegação nas views principais, estilo de foco global, `main` focável como destino e semântica/foco/scroll do diálogo da sacola reforçados. O teste cross-browser também capturou e corrigiu o link de salto sendo pulado no WebKit.
+- **Validação:** `npm ci`, lint, build e 62 testes unitários passaram localmente; teste E2E específico do link de salto passou em Chromium, Firefox e WebKit (3/3). A suíte E2E completa não foi validada localmente porque este checkout não tem `VITE_API_BASE_URL`; cenários existentes de catálogo precisam da API publicada.
+- **Pendente/aceite:** validar manualmente leitor de tela, contraste e breakpoints 320–2560 px; revisar demais fluxos de teclado e controles por view; relatar findings e não declarar conformidade WCAG sem auditoria completa. Testes locais não equivalem a certificação.
 ### AUD-06 — Testes de implantação/migração e operação de demo (P2, não iniciado)
 
 - **Descrição/evidência:** container executa `php artisan migrate --force` na inicialização; Render Blueprint declara hook de bootstrap inicial. Esta auditoria não acessou configurações privadas, backups, alertas nem ambiente de staging.

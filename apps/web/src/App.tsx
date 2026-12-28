@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   Clock3,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { CartDrawer } from './features/cart/CartDrawer'
 import { ProductCard } from './features/catalog/ProductCard'
+import { SkipLink } from './components/SkipLink'
 import { toProduct, type CartEntry, type Product } from './features/catalog/products'
 import {
   defaultStoreSlug,
@@ -115,6 +116,23 @@ function App() {
   const [cart, setCart] = useState<Record<string, CartEntry>>({})
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
+  const previousPage = useRef({ activeView, isCheckoutOpen })
+
+  useEffect(() => {
+    const previous = previousPage.current
+    previousPage.current = { activeView, isCheckoutOpen }
+
+    const returnedToStorefront =
+      activeView === 'storefront' &&
+      (previous.activeView !== 'storefront' ||
+        (previous.isCheckoutOpen && !isCheckoutOpen))
+
+    if (returnedToStorefront && !isCartOpen) {
+      window.requestAnimationFrame(() => {
+        document.getElementById('main-content')?.focus()
+      })
+    }
+  }, [activeView, isCartOpen, isCheckoutOpen])
 
   useEffect(() => {
     let isCurrent = true
@@ -316,6 +334,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[#f7f8f3] text-[#18362b]">
+      <SkipLink />
       <div className="bg-[#1c4434] px-4 py-2 text-center text-xs font-medium text-white sm:text-sm">
         <span>Entrega ou retirada, você escolhe</span>
         <span className="mx-3 hidden text-white/40 sm:inline">|</span>
@@ -445,9 +464,10 @@ function App() {
 
       <main
         className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 sm:pt-8 lg:px-8"
-        id="inicio"
+        id="main-content"
+        tabIndex={-1}
       >
-        <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#1c4434] px-6 py-10 text-white sm:px-10 sm:py-14 lg:px-14 lg:py-16">
+        <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#1c4434] px-6 py-10 text-white sm:px-10 sm:py-14 lg:px-14 lg:py-16" id="inicio">
           <div
             aria-hidden="true"
             className="absolute -right-20 -top-28 -z-10 size-96 rounded-full bg-[#76a86f]/20 blur-2xl"

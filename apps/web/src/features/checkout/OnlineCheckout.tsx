@@ -12,6 +12,7 @@ import {
 } from '../../lib/api'
 import { PasswordRecoveryForm } from '../auth/PasswordRecovery'
 import type { CartEntry } from '../catalog/products'
+import { SkipLink } from '../../components/SkipLink'
 
 type OnlineCheckoutProps = {
   entries: CartEntry[]
@@ -203,6 +204,7 @@ export function OnlineCheckout({
 
   return (
     <div className="min-h-screen bg-[#f7f8f3] text-[#18362b]">
+      <SkipLink focusMainOnMount />
       <header className="border-b border-[#e7ebe4] bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div>
@@ -224,7 +226,7 @@ export function OnlineCheckout({
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6" id="main-content" tabIndex={-1}>
         {order ? (
           <section className="mx-auto max-w-xl rounded-3xl border border-[#e7ebe4] bg-white p-6 text-center shadow-sm sm:p-9">
             <span className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#e8f3e7] text-[#36804c]">
