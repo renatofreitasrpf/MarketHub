@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { ArrowRight, Minus, Plus, ShoppingBasket, X } from 'lucide-react'
 import { formatCurrency } from '../../lib/currency'
 import type { CartEntry, Product } from '../catalog/products'
@@ -25,7 +25,7 @@ export function CartDrawer({
   const dialogRef = useRef<HTMLElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previousFocus = document.activeElement
     closeButtonRef.current?.focus()
 
@@ -70,6 +70,11 @@ export function CartDrawer({
       document.removeEventListener('keydown', handleKeyDown)
       if (previousFocus instanceof HTMLElement) {
         previousFocus.focus()
+        window.requestAnimationFrame(() => {
+          if (document.activeElement === document.body) {
+            previousFocus.focus()
+          }
+        })
       }
     }
   }, [onClose])

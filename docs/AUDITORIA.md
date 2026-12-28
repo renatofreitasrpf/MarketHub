@@ -68,22 +68,23 @@ Cada item contém evidência, arquivos, impacto, dependências, proposta, aceite
 - **Solução:** avaliar Pint sobre árvore PHP completa (ou estratégia explícita equivalente) em branch própria.
 - **Aceite/testes:** Pint local em toda a árvore passou; falta publicar a alteração e observar CI no PR. Push foi rejeitado porque a credencial atual não tem escopo `workflow`.
 
-### AUD-03 — Repetição de submissões de compra/venda (P2, implementado no PR #52; CI pendente)
+### AUD-03 — Repetição de submissões de compra/venda (P2, validado e integrado no PR #52)
 
 - **Descrição/evidência:** antes do PR #52, serviços de pedido e PDV não aceitavam chave de idempotência. Agora aceitam UUID opcional; o web envia chave estável para o mesmo payload e muda a chave quando a carga muda.
 - **Arquivos:** `OrderService.php`, `PosSaleService.php`, controllers de pedido/PDV, `OnlineCheckout.tsx` e dashboard POS.
 - **Impacto:** mitiga retry e duplo envio nos clientes atualizados; clientes externos sem `Idempotency-Key` ainda podem criar operações repetidas.
-- **Dependências:** migration aditiva e validação CI PostgreSQL 17; sem gateway real.
+- **Dependências:** migration aditiva validada no CI PostgreSQL 17; sem gateway real.
 - **Solução:** salvar hash da carga e chave/recurso na mesma transação do pedido ou venda, com escopo por loja, ator e tipo de operação.
-- **Aceite/testes:** SQLite local comprova replay, conflito de payload e uma única baixa de estoque; testes web comprovam retenção da chave em retry. Concorrência PostgreSQL aguarda CI do PR #52.
-### AUD-04 — E2E e regressão cross-browser ausentes (P2, não iniciado)
+- **Aceite/testes:** SQLite local comprova replay, conflito de payload e uma única baixa de estoque; testes web comprovam retenção da chave em retry; checks de API e build passaram no PR #52.
 
-- **Descrição/evidência:** testes encontrados são Vitest/Testing Library e PHPUnit; não foi localizado runner E2E.
-- **Arquivos:** `apps/web/package.json`, `apps/web/src/**/*.test.tsx`, workflows.
-- **Impacto:** integração real entre UI, API, auth e navegação não é verificada de ponta a ponta.
-- **Dependências:** ambiente de teste isolado e decisão de runner; evitar dependência sem necessidade.
-- **Solução:** priorizar poucos fluxos críticos e avaliar ferramenta compatível com CI existente.
-- **Aceite/testes:** catálogo → login → pedido, operação/estoque e PDV executados contra API descartável, sem dados de produção.
+### AUD-04 — E2E e regressão cross-browser ausentes (P2, implementação no PR atual; pós-deploy pendente)
+
+- **Descrição/evidência:** foi adicionada suíte Playwright para catálogo real, inclusão na sacola, Escape/retorno de foco e busca/overflow mobile nos motores Chromium, Firefox e WebKit.
+- **Arquivos:** `apps/web/package.json`, `apps/web/playwright.config.ts`, `apps/web/e2e/storefront.spec.ts`, `apps/web/src/features/cart/CartDrawer.tsx`, `apps/web/src/features/cart/CartDrawer.test.tsx`, `.github/workflows/web-e2e.yml`.
+- **Impacto:** UI/API públicas e comportamento de sacola/teclado recebem regressão cross-browser; checkout autenticado e PDV seguem sem cenário automatizado por falta de contas e dados isolados.
+- **Dependências:** workflow após deploy da main, para usar a origem CORS publicada e API real sem fixtures mutáveis.
+- **Solução:** smoke E2E pós-deploy, sem mocks nem gravações, upload de diagnósticos em falha e teste de componente da restauração de foco.
+- **Aceite/testes:** lint, build e 49 testes web passaram. Playwright na versão publicada anterior à correção passou em 5/6 e confirmou falha de foco em WebKit. Correção/teste Vitest passaram; os seis cenários cross-browser aguardam deploy do PR atual.
 
 ### AUD-05 — Acessibilidade WCAG 2.2 AA não validada (P2, não iniciado)
 
