@@ -7,7 +7,7 @@
 
 ## Estado da auditoria em 2026-12-28
 
-Existem 13 arquivos de teste Feature e 2 Unit PHP; a Web tem 8 arquivos de teste Vitest/Testing Library. Os manifests registram lint/build/test. CI remoto consultado teve execuções `success` em SHAs anteriores (ver [AUDITORIA.md](./AUDITORIA.md)). Nesta máquina Node/npm/PHP/Composer/Docker não estão disponíveis pelo PATH e `node_modules`/`vendor` estão ausentes; nenhum comando de build/lint/test local foi executado.
+Existem 13 arquivos de teste Feature e 2 Unit PHP; a Web tem 8 arquivos de teste Vitest/Testing Library. Validação local em runtimes portáteis alinhados à CI: Node 22.24.0/npm 10.9.9, `npm ci`, lint sem warnings, 45 testes em 8 arquivos e build passaram. PHP 8.4.29/Composer 2.11.4, `composer install`, Pint em toda a API e 100 testes passaram (101 total, 1 skip, 614 assertions). A API rodou com SQLite em memória; o teste de constraint PostgreSQL foi ignorado. Docker/PostgreSQL não estão disponíveis localmente. Evidências e commits em [AUDITORIA.md](./AUDITORIA.md).
 
 ## Lacunas e foco
 
@@ -19,4 +19,4 @@ Existem 13 arquivos de teste Feature e 2 Unit PHP; a Web tem 8 arquivos de teste
 
 ## Evidência
 
-Registrar commit, versões efetivas, comando, código de saída, resumo e ambiente. Nunca converter execução remota de outro SHA em resultado local deste checkout.
+Registrar commit, versões efetivas, comando, código de saída, resumo e ambiente. Nunca converter execução remota de outro SHA em resultado local deste checkout. PR #50 teve build remoto verde; detalhes no registro de auditoria.

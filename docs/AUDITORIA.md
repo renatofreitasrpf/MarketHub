@@ -3,13 +3,13 @@
 **Data:** 2026-12-28
 
 **Escopo:** estado versionado do repositório no commit `a0ae343` (`docs/readme-ci-badges`), comparação com `origin/main` `7eebc92`, inspeção de documentação, manifests, rotas, serviços, modelos, migrations, testes, CI e deploy.
-**Modo:** leitura e registro; nenhuma alteração de aplicação, banco remoto, release ou deploy.
+**Modo:** auditoria estática e validação local isolada; nenhuma alteração de banco remoto, release ou deploy.
 
 ## Resumo executivo
 
 O MarketHub já é uma demonstração full-stack funcional por áreas, não um CRUD vazio: catálogo conectado à API, autenticação Sanctum, recuperação de senha, endereços, pedidos online com pagamento simulado, operação de pedidos, estoque, PDV/caixa, relatórios e trilha de atividades. Há boa separação entre controllers, serviços, recursos, enums e value objects; operações críticas usam transações e bloqueio de linhas. O escopo publicado declara explicitamente que não é produção comercial e não deve receber dados reais.
 
-**Nenhum P0 foi demonstrado nesta auditoria estática.** Isso não equivale a certificação de segurança nem substitui execução local. Node, npm, PHP, Composer e Docker não foram encontrados no PATH desta sessão; `apps/web/node_modules` e `apps/api/vendor` não existem. Portanto lint, build e testes locais não foram executados.
+**Nenhum P0 foi demonstrado nesta auditoria.** Isso não equivale a certificação de segurança. Node/PHP/Composer foram obtidos como runtimes portáteis temporários porque não estavam no PATH; Docker/PostgreSQL não estão disponíveis localmente. As dependências instaladas ficaram em diretórios ignorados (`node_modules`/`vendor`), e os testes da API usaram SQLite em memória.
 
 ## Evidências verificadas
 
@@ -17,8 +17,11 @@ O MarketHub já é uma demonstração full-stack funcional por áreas, não um C
 - API: `apps/api/composer.json` declara PHP `^8.3`, Laravel `^13.17`, Sanctum `^4.0` e PHPUnit `^12.5`; o lockfile contém Laravel `v13.48.0` e Sanctum `v4.5.0`.
 - Persistência: 17 migrations, com domínios de usuários, catálogo, loja/ofertas, estoque, permissões, pedidos/histórico, PDV/caixa, auditoria, endereços e cupons; existem constraints PostgreSQL e índice parcial de endereço padrão.
 - Rotas: endpoints de health, auth/perfil/endereços, catálogo público e administrativo, ofertas por loja, pedidos do cliente e operação, estoque, equipe/papéis, caixa/PDV, relatórios e atividade.
-- Testes declarados: 13 arquivos Feature e 2 Unit PHP; 8 arquivos de teste web. Inspeção textual contou 99 declarações/testes PHP e 46 declarações web no padrão pesquisado; contagem não mede cobertura nem qualidade.
-- CI: workflow API usa PHP 8.4 e PostgreSQL 17, executa Pint em cinco caminhos explicitamente listados, testes e build Docker. Workflow web usa Node 22, `npm ci`, lint, Vitest e build antes de Pages.
+- Testes declarados: 13 arquivos Feature e 2 Unit PHP; 8 arquivos de teste web. Verificação local posterior: Web 8 arquivos/45 testes passaram; API 101 testes, 100 passaram, 1 foi ignorado, 614 assertions. Contagem não mede cobertura nem qualidade.
+- Validação Web local: Node `v22.24.0`, npm `10.9.9`; `npm ci --no-audit --no-fund`, `npm run lint` sem warnings, `npm test` e `npm run build` passaram. A pequena correção de estado do checkout foi commitada em `ae894fd` e o PR #50 teve build remoto verde.
+- Validação API local: PHP `8.4.29`, Composer `2.11.4`; `composer install --no-interaction --prefer-dist`, `php vendor/bin/pint --test` (todos os PHPs) e `php artisan test --compact` passaram. O único skip é teste de constraint exclusivo de PostgreSQL; CI usa PostgreSQL 17 e não foi reproduzido localmente.
+- CI: no `origin/main` auditado, workflow API executa Pint em cinco caminhos fixos, testes e build Docker. Existe commit local `e824514` que amplia Pint para toda a árvore PHP; o push foi rejeitado por falta do escopo GitHub `workflow`, portanto ainda não foi validado no Actions nem publicado.
+- Workflow web usa Node 22, `npm ci`, lint, Vitest e build antes de Pages. PR #50: `build` sucesso e `deploy` ignorado em evento de pull request. PR #51 contém documentação e não altera runtime.
 - Últimas execuções remotas consultadas na API do GitHub em 2026-12-28: API `success` em `57ba6a5`; Pages `success` em `8d42f93`. São evidências remotas históricas desses SHAs, não execução deste checkout nem prova de estado atual do serviço.
 - Git: checkout limpo em `docs/readme-ci-badges`; há branches antigas e três worktrees de agentes além desta. `origin/main` está em `7eebc92`; HEAD atual é `a0ae343`. Nenhum branch/worktree foi removido ou alterado.
 - Documentação existente: READMEs PT/EN, `PLANO_DO_PROJETO.md`, `ARTIGO_LINKEDIN.md` e README da API. Exemplos de ambiente estão versionados; arquivos `.env` reais não foram listados pelo Git.
@@ -47,23 +50,23 @@ O MarketHub já é uma demonstração full-stack funcional por áreas, não um C
 
 Cada item contém evidência, arquivos, impacto, dependências, proposta, aceite, testes e status conforme solicitado. “Não iniciado” significa backlog, não defeito confirmado.
 
-### AUD-01 — Execução local reproduzível (P1, não iniciado)
+### AUD-01 — Execução local reproduzível (P1, parcialmente concluído)
 
-- **Descrição/evidência:** ambiente desta sessão não tem Node/npm/PHP/Composer/Docker no PATH; diretórios de dependências ausentes. Nenhum resultado local é conhecido.
+- **Descrição/evidência:** Node/npm/PHP/Composer foram configurados de forma portátil em diretório temporário; web e API passaram lint/test/build compatíveis. Não há Docker nem PostgreSQL isolado local.
 - **Arquivos:** manifests/lockfiles em `apps/web/` e `apps/api/`; `README.md`; workflows.
 - **Impacto:** não foi possível validar o checkout exato antes de avançar.
 - **Dependências:** toolchain compatível disponível em ambiente isolado.
-- **Solução:** instalar dependências usando lockfiles no ambiente apropriado; registrar comandos, versões e saídas reais; não atualizar dependências.
-- **Aceite/testes:** npm ci + lint/test/build; Composer install + Pint + PHPUnit/PostgreSQL + Docker build; resultados anexados sem segredos.
+- **Solução:** manter versões portáteis alinhadas à CI; completar validação com PostgreSQL 17 e build Docker em runner/ambiente descartável.
+- **Aceite/testes:** npm ci + lint/test/build; Composer install + Pint + PHPUnit/SQLite passaram localmente. PostgreSQL 17 e Docker continuam pendentes; resultado está registrado acima.
 
-### AUD-02 — Cobertura de formatação PHP incompleta no CI (P2, não iniciado)
+### AUD-02 — Cobertura de formatação PHP incompleta no CI (P2, commit local; publicação bloqueada)
 
-- **Descrição/evidência:** `api-tests.yml` invoca Pint `--test` com cinco caminhos fixos, não todo `apps/api/app`, migrations e testes.
+- **Descrição/evidência:** `api-tests.yml` em `main` invoca Pint `--test` com cinco caminhos fixos, não todo `apps/api/app`, migrations e testes. Commit local `e824514` alterou a chamada para o padrão completo; Pint passou localmente.
 - **Arquivos:** `.github/workflows/api-tests.yml`.
 - **Impacto:** novos arquivos PHP podem escapar da verificação de estilo.
 - **Dependências:** escolher escopo alinhado ao padrão e custo de CI.
 - **Solução:** avaliar Pint sobre árvore PHP completa (ou estratégia explícita equivalente) em branch própria.
-- **Aceite/testes:** CI detecta formatação em arquivo PHP não listado e passa para o estado atual.
+- **Aceite/testes:** Pint local em toda a árvore passou; falta publicar a alteração e observar CI no PR. Push foi rejeitado porque a credencial atual não tem escopo `workflow`.
 
 ### AUD-03 — Repetição de submissões de compra/venda (P2, risco a validar; não iniciado)
 
@@ -115,12 +118,13 @@ Cada item contém evidência, arquivos, impacto, dependências, proposta, aceite
 - Não foi feito scan certificado de segredo/histórico, pentest, threat modeling formal nem auditoria de ambiente remoto. A presença de `.env.example` e ausência de `.env` rastreado não provam que nenhum segredo já tenha sido exposto.
 - Não se afirma conformidade legal/LGPD, WCAG, segurança de produção, cobertura total ou disponibilidade.
 - O cadastro é público e pedidos usam identidade autenticada; validação/escopo foram inspecionados estaticamente, mas ataques automatizados não foram executados.
-- A migration/index parcial e constraints PostgreSQL foram lidas, não aplicadas em banco nesta sessão.
+- A migration/index parcial e constraints PostgreSQL foram lidas; teste local de constraint foi ignorado por usar SQLite. Não foram aplicadas migrations em banco remoto.
 - Execuções CI remotas referem-se aos SHAs e horários listados acima; o branch local de docs não tem necessariamente alteração de runtime.
 
 ## Próxima sequência recomendada
 
-1. Resolver AUD-01 em ambiente com toolchain, gravando resultados exatos.
+1. Resolver a parte restante do AUD-01 com PostgreSQL 17 e Docker em runner/ambiente descartável.
 2. Fechar critérios de release e executar regressão manual/E2E da demo.
-3. Tratar AUD-02 e findings confirmados de idempotência e acessibilidade em branches pequenas, sem misturar domínios.
+3. Desbloquear publicação do AUD-02 com credencial que tenha escopo `workflow`, ou manter o commit local até essa permissão estar disponível.
+4. Tratar findings confirmados de idempotência e acessibilidade em branches pequenas, sem misturar domínios.
 4. Só considerar release após todos os critérios obrigatórios do checklist estarem comprovados; publicar exige autorização separada conforme regras do projeto.

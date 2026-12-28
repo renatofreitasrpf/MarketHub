@@ -4,10 +4,10 @@ Roadmap de qualidade para a demonstração existente; não é promessa de plataf
 
 | Ordem | Frente | Prioridade | Dependências | Saída/critério | Status |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Auditoria e backlog | P1 | Nenhuma | Evidências, limitações e critérios registrados | Concluída em documentação; execução local indisponível |
-| 1 | Reproduzir validações localmente | P1 | Node/npm/PHP/Composer e PostgreSQL isolado | Lint/test/build/Pint/PHPUnit/Docker com resultados reais | Pendente |
-| 2 | Hardening de CI PHP | P2 | AUD-01 e escopo acordado | Formatação PHP completa verificada pelo workflow | Pendente |
-| 3 | Regressão dos fluxos críticos | P2 | Ambiente descartável | Catálogo, conta, checkout, pedidos, estoque e PDV validados | Pendente |
+| 0 | Auditoria e backlog | P1 | Nenhuma | Evidências, limitações e critérios registrados | Concluída; PR #51 aberto |
+| 1 | Reproduzir validações localmente | P1 | PostgreSQL isolado e Docker | Lint/test/build/Pint/PHPUnit/Docker com resultados reais | Parcial: Web e API/SQLite passaram; PostgreSQL/Docker pendentes |
+| 2 | Hardening de CI PHP | P2 | Escopo `workflow` na credencial GitHub | Formatação PHP completa verificada pelo workflow | Commit local `e824514`; push bloqueado por escopo ausente |
+| 3 | Regressão dos fluxos críticos | P2 | Ambiente descartável | Catálogo, conta, checkout, pedidos, estoque e PDV validados | Testes unitários/feature e componente passaram; E2E pendente |
 | 4 | Idempotência/retry | P2 | Reproduzir risco e decidir contrato | Retry não duplica operação ou risco documentado com teste | Pendente |
 | 5 | Acessibilidade e responsividade | P2 | Roteiro por tela | Findings priorizados, teclado e breakpoints críticos verificados | Pendente |
 | 6 | Operação de demo e release | P2 | Checks anteriores | Deploy/rollback documentados e checklist V1 atendida | Pendente |
