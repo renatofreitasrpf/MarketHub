@@ -56,3 +56,10 @@ Registrar commit, versões efetivas, comando, código de saída, resumo e ambien
 - PR #69 adicionou regressão E2E para o visitante abrir o checkout a partir da sacola, confirmar que a tela pede acesso à conta e que a ação de confirmar pedido não está disponível sem autenticação, e voltar à sacola sem perder o produto.
 - Após o merge `a9a7d74` e deploy Pages #78, a regressão pós-deploy #26 (`52379736147`) passou 21/21 em 55,0 s em Chromium, Firefox e WebKit.
 - O cenário não envia pedido nem usa credenciais; valida apenas a barreira e o retorno da jornada anônima. Não comprova login, validação de endereço, estoque, pagamento ou confirmação autenticada.
+
+## Overflow estreito no checkout anônimo — 2026-12-28
+
+- A reprodução na demo publicada encontrou overflow horizontal com janela de 320 px e scrollbar clássica de 15 px: a área útil era 305 px, mas `html`/`body` mantinham largura mínima global de 320 px.
+- PR #71 removeu o mínimo global e ampliou a regressão de checkout para larguras CSS de 305, 320, 360, 390 e 768 px, verificando que a largura do documento não exceda a área útil.
+- Após o merge `6e6e023`, o deploy Pages run 80 passou; a regressão pós-deploy run 28 (`52381547029`) passou 21/21 em 1m53s nos motores Chromium, Firefox e WebKit.
+- A cobertura é limitada à jornada anônima do checkout. Não representa auditoria de overflow de todas as views nem valida checkout autenticado.
