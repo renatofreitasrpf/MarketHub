@@ -37,7 +37,7 @@ As permissões são aplicadas no servidor, não apenas ocultadas na interface. P
 - **Frontend:** React e TypeScript; consome API versionada e pode ser publicado como site estático.
 - **Persistência:** SQLite para desenvolvimento local; PostgreSQL no workflow de CI e na demonstração hospedada.
 - **Autenticação:** Laravel Sanctum. Tokens do cliente permanecem em memória no navegador.
-- **Qualidade:** PHPUnit/Pest no backend, testes do frontend, lint/build e GitHub Actions.
+- **Qualidade:** PHPUnit no backend, testes do frontend, lint/build e GitHub Actions.
 - **Hospedagem da demonstração:** GitHub Pages, Render e Neon; serviços gratuitos podem suspender ou reduzir disponibilidade.
 
 ## Domínios funcionais

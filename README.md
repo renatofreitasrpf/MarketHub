@@ -8,6 +8,10 @@ A IA é usada como ferramenta de apoio no planejamento, implementação, documen
 
 [Acessar demonstração](https://renatofreitasrpf.github.io/MarketHub/).
 
+![Prévia do MarketHub: vitrine digital para compras de supermercado](apps/web/public/markethub-social.png)
+
+[Artigo de lançamento para o LinkedIn (rascunho)](docs/ARTIGO_LINKEDIN.md).
+
 A demonstração cobre uma loja por vez e reúne catálogo, estoque, compras online, operação de pedidos, PDV e relatórios em entregas incrementais.
 
 ## Tecnologias
@@ -15,7 +19,7 @@ A demonstração cobre uma loja por vez e reúne catálogo, estoque, compras onl
 - **Web:** React, TypeScript e Tailwind CSS
 - **API:** PHP e Laravel, com Laravel Sanctum para autenticação
 - **Dados:** PostgreSQL no Neon para hospedagem; SQLite para desenvolvimento local
-- **Qualidade:** Pest ou PHPUnit para a API, testes do frontend e GitHub Actions
+- **Qualidade:** PHPUnit para a API, testes do frontend, lint/build e GitHub Actions
 - **Desenvolvimento local:** Docker
 - **Hospedagem:** frontend estático no GitHub Pages; API e banco hospedados separadamente
 
