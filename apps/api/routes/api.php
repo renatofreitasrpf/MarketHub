@@ -26,7 +26,7 @@ Route::get('/health', function () {
 
 Route::get('/user', function (Request $request) {
     return $request->user();
-})->middleware('auth:sanctum');
+})->middleware('auth:sanctum')->name('v1.user');
 
 Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])
