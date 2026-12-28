@@ -294,9 +294,9 @@ function App() {
   return (
     <div className="min-h-screen bg-[#f7f8f3] text-[#18362b]">
       <div className="bg-[#1c4434] px-4 py-2 text-center text-xs font-medium text-white sm:text-sm">
-        <span>Entrega grátis em compras acima de R$ 150</span>
+        <span>Entrega ou retirada, você escolhe</span>
         <span className="mx-3 hidden text-white/40 sm:inline">|</span>
-        <span className="hidden sm:inline">Fresquinho e pertinho de você</span>
+        <span className="hidden sm:inline">Demonstração: nenhum pagamento real é cobrado</span>
       </div>
 
       <header className="border-b border-[#e7ebe4] bg-white">
@@ -405,8 +405,8 @@ function App() {
           </button>
           <span className="hidden text-[#d3dbd3] sm:inline">|</span>
           <span className="hidden items-center gap-2 text-[#78877c] sm:inline-flex">
-            <Clock3 aria-hidden="true" size={16} />
-            Hoje, das 7h às 22h
+            <Store aria-hidden="true" size={16} />
+            Loja de demonstração
           </span>
           <button
             aria-label="Abrir painel da loja"
@@ -655,7 +655,7 @@ function App() {
       <footer className="border-t border-[#e2e8e1] bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-[#78877c] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <span className="font-semibold text-[#285c45]">MarketHub</span>
-          <span>Um mercado mais perto da sua rotina.</span>
+          <span>Um mercado mais perto da sua rotina. Demonstração sem cobranças reais.</span>
         </div>
       </footer>
 
