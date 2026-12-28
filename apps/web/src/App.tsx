@@ -4,6 +4,7 @@ import {
   Clock3,
   LayoutDashboard,
   MapPin,
+  RefreshCw,
   Search,
   ShoppingBasket,
   ShoppingCart,
@@ -60,6 +61,27 @@ function LoadingView() {
   )
 }
 
+function CatalogSkeleton() {
+  return (
+    <div aria-label="Carregando produtos" aria-live="polite" className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4" role="status">
+      <span className="sr-only">Carregando produtos da loja.</span>
+      {Array.from({ length: 8 }, (_, index) => (
+        <div aria-hidden="true" className="rounded-[1.35rem] border border-[#e7ebe4] bg-white p-2.5 sm:p-3" key={index}>
+          <div className="aspect-[1.08] animate-pulse rounded-[1rem] bg-[#edf1eb] motion-reduce:animate-none" />
+          <div className="px-1 pb-1 pt-3.5">
+            <div className="h-2.5 w-1/3 animate-pulse rounded bg-[#edf1eb] motion-reduce:animate-none" />
+            <div className="mt-3 h-4 w-4/5 animate-pulse rounded bg-[#edf1eb] motion-reduce:animate-none" />
+            <div className="mt-5 flex items-center justify-between">
+              <div className="h-5 w-1/3 animate-pulse rounded bg-[#edf1eb] motion-reduce:animate-none" />
+              <div className="h-10 w-24 animate-pulse rounded-xl bg-[#edf1eb] motion-reduce:animate-none" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 type PasswordResetLink = {
   email: string
   token: string
@@ -87,6 +109,7 @@ function App() {
   const [lastPage, setLastPage] = useState(1)
   const [productCount, setProductCount] = useState(0)
   const [isCatalogLoading, setIsCatalogLoading] = useState(true)
+  const [catalogAttempt, setCatalogAttempt] = useState(0)
   const [catalogError, setCatalogError] = useState('')
   const [categoryError, setCategoryError] = useState('')
   const [cart, setCart] = useState<Record<string, CartEntry>>({})
@@ -175,7 +198,7 @@ function App() {
     return () => {
       isCurrent = false
     }
-  }, [activeCategory, currentPage, search])
+  }, [activeCategory, catalogAttempt, currentPage, search])
 
   const cartEntries = useMemo(() => Object.values(cart), [cart])
   const cartItemCount = useMemo(
@@ -323,9 +346,9 @@ function App() {
             <MapPin aria-hidden="true" className="text-[#4d8c5f]" size={18} />
             <span>
               <span className="block text-[10px] font-medium text-[#78877c]">
-                Entregar em
+                Receba ou retire
               </span>
-              <span className="block text-sm font-semibold">Seu endereço</span>
+              <span className="block text-sm font-semibold">Escolha no checkout</span>
             </span>
           </div>
 
@@ -597,9 +620,7 @@ function App() {
           )}
 
           {isCatalogLoading ? (
-            <p aria-live="polite" className="mt-5 py-10 text-center text-sm text-[#78877c]">
-              Carregando produtos…
-            </p>
+            <CatalogSkeleton />
           ) : products.length > 0 ? (
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {products.map((product) => (
@@ -623,6 +644,28 @@ function App() {
                   ? 'Verifique a conexão com a API e tente novamente.'
                   : 'Tente outro nome ou escolha uma categoria diferente.'}
               </p>
+              {catalogError ? (
+                <button
+                  className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#1c4434] px-4 text-sm font-semibold text-white transition hover:bg-[#285c45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4d8c5f]"
+                  onClick={() => setCatalogAttempt((attempt) => attempt + 1)}
+                  type="button"
+                >
+                  <RefreshCw aria-hidden="true" size={16} />
+                  Tentar novamente
+                </button>
+              ) : (
+                <button
+                  className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl border border-[#d9e2d8] px-4 text-sm font-semibold text-[#285c45] transition hover:bg-[#f5f8f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4d8c5f]"
+                  onClick={() => {
+                    setQuery('')
+                    setActiveCategory('')
+                    setCurrentPage(1)
+                  }}
+                  type="button"
+                >
+                  Limpar busca e filtros
+                </button>
+              )}
             </div>
           )}
 
