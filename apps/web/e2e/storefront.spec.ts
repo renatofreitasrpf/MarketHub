@@ -71,6 +71,13 @@ test('guest checkout requires sign-in and preserves the cart when returning', as
   await expect(page.getByText('Entre ou crie uma conta para confirmar seu pedido com segurança.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirmar pedido' })).toHaveCount(0)
 
+  const checkoutControls = [
+    page.getByRole('button', { name: 'Voltar à sacola' }),
+    page.getByRole('textbox', { name: 'E-mail' }),
+    page.getByRole('textbox', { name: 'Senha' }),
+    page.getByRole('button', { name: 'Entrar e continuar' }),
+  ]
+
   for (const width of [305, 320, 360, 390, 768]) {
     await page.setViewportSize({ width, height: 844 })
 
@@ -78,6 +85,19 @@ test('guest checkout requires sign-in and preserves the cart when returning', as
       documentWidth: document.documentElement.scrollWidth,
       contentWidth: document.documentElement.clientWidth,
     }))
+
+    for (const control of checkoutControls) {
+      await expect(control, `checkout control should be visible at ${width}px`).toBeVisible()
+      const bounds = await control.boundingBox()
+      expect(bounds, `checkout control should have layout at ${width}px`).not.toBeNull()
+      if (!bounds) continue
+
+      expect(bounds.x, `checkout control should stay on-screen at ${width}px`).toBeGreaterThanOrEqual(0)
+      expect(
+        bounds.x + bounds.width,
+        `checkout control should stay within the usable width at ${width}px`,
+      ).toBeLessThanOrEqual(dimensions.contentWidth)
+    }
 
     expect(
       dimensions.documentWidth,
