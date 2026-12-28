@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
+  Clock3,
   LayoutDashboard,
   MapPin,
   Search,
