@@ -77,14 +77,14 @@ Cada item contém evidência, arquivos, impacto, dependências, proposta, aceite
 - **Solução:** salvar hash da carga e chave/recurso na mesma transação do pedido ou venda, com escopo por loja, ator e tipo de operação.
 - **Aceite/testes:** SQLite local comprova replay, conflito de payload e uma única baixa de estoque; testes web comprovam retenção da chave em retry; checks de API e build passaram no PR #52.
 
-### AUD-04 — E2E e regressão cross-browser ausentes (P2, implementação no PR atual; pós-deploy pendente)
+### AUD-04 — E2E e regressão cross-browser ausentes (P2, concluído no escopo atual; PR #53 integrado)
 
 - **Descrição/evidência:** foi adicionada suíte Playwright para catálogo real, inclusão na sacola, Escape/retorno de foco e busca/overflow mobile nos motores Chromium, Firefox e WebKit.
 - **Arquivos:** `apps/web/package.json`, `apps/web/playwright.config.ts`, `apps/web/e2e/storefront.spec.ts`, `apps/web/src/features/cart/CartDrawer.tsx`, `apps/web/src/features/cart/CartDrawer.test.tsx`, `.github/workflows/web-e2e.yml`.
 - **Impacto:** UI/API públicas e comportamento de sacola/teclado recebem regressão cross-browser; checkout autenticado e PDV seguem sem cenário automatizado por falta de contas e dados isolados.
 - **Dependências:** workflow após deploy da main, para usar a origem CORS publicada e API real sem fixtures mutáveis.
 - **Solução:** smoke E2E pós-deploy, sem mocks nem gravações, upload de diagnósticos em falha e teste de componente da restauração de foco.
-- **Aceite/testes:** lint, build e 49 testes web passaram. Playwright na versão publicada anterior à correção passou em 5/6 e confirmou falha de foco em WebKit. Correção/teste Vitest passaram; os seis cenários cross-browser aguardam deploy do PR atual.
+- **Aceite/testes:** lint, build e 49 testes web passaram antes do merge. Playwright na versão publicada anterior à correção passou em 5/6 e confirmou falha de foco em WebKit; a correção e o teste Vitest foram incluídos no PR #53. Após o merge `5a76b83`, o workflow pós-deploy `Web browser regression` (run 52302815233) passou 6/6 casos em 37,5 s. O escopo cobre catálogo/sacola, não autenticação, checkout ou PDV.
 
 ### AUD-05 — Acessibilidade WCAG 2.2 AA não validada (P2, não iniciado)
 
@@ -124,7 +124,7 @@ Cada item contém evidência, arquivos, impacto, dependências, proposta, aceite
 ## Próxima sequência recomendada
 
 1. Resolver a parte restante do AUD-01 com PostgreSQL 17 e Docker em runner/ambiente descartável.
-2. Fechar critérios de release e executar regressão manual/E2E da demo.
+2. Fechar critérios de release e executar regressão manual restante da demo; E2E atual de catálogo/sacola passou no deploy de `5a76b83`.
 3. Desbloquear publicação do AUD-02 com credencial que tenha escopo `workflow`, ou manter o commit local até essa permissão estar disponível.
 4. Tratar findings confirmados de idempotência e acessibilidade em branches pequenas, sem misturar domínios.
 4. Só considerar release após todos os critérios obrigatórios do checklist estarem comprovados; publicar exige autorização separada conforme regras do projeto.
