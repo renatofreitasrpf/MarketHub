@@ -8,7 +8,7 @@ Roadmap de qualidade para a demonstração existente; não é promessa de plataf
 | 1 | Reproduzir validações localmente | P1 | PostgreSQL isolado e Docker | Lint/test/build/Pint/PHPUnit/Docker com resultados reais | Parcial: Web e API/SQLite passaram; PostgreSQL/Docker pendentes |
 | 2 | Hardening de CI PHP | P2 | Escopo `workflow` na credencial GitHub | Formatação PHP completa verificada pelo workflow | Commit local `e824514`; push bloqueado por escopo ausente |
 | 3 | Regressão dos fluxos críticos | P2 | Ambiente descartável | Catálogo, conta, checkout, pedidos, estoque e PDV validados | Testes unitários/feature e componente passaram; E2E pendente |
-| 4 | Idempotência/retry | P2 | Reproduzir risco e decidir contrato | Retry não duplica operação ou risco documentado com teste | Pendente |
+| 4 | Idempotência/retry | P2 | CI PostgreSQL 17 | Retry com mesma chave não duplica operação; carga divergente retorna conflito | Implementado no PR #52; workflows remotos em validação |
 | 5 | Acessibilidade e responsividade | P2 | Roteiro por tela | Findings priorizados, teclado e breakpoints críticos verificados | Pendente |
 | 6 | Operação de demo e release | P2 | Checks anteriores | Deploy/rollback documentados e checklist V1 atendida | Pendente |
 

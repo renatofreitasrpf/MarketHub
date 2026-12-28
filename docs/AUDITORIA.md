@@ -17,8 +17,8 @@ O MarketHub já é uma demonstração full-stack funcional por áreas, não um C
 - API: `apps/api/composer.json` declara PHP `^8.3`, Laravel `^13.17`, Sanctum `^4.0` e PHPUnit `^12.5`; o lockfile contém Laravel `v13.48.0` e Sanctum `v4.5.0`.
 - Persistência: 17 migrations, com domínios de usuários, catálogo, loja/ofertas, estoque, permissões, pedidos/histórico, PDV/caixa, auditoria, endereços e cupons; existem constraints PostgreSQL e índice parcial de endereço padrão.
 - Rotas: endpoints de health, auth/perfil/endereços, catálogo público e administrativo, ofertas por loja, pedidos do cliente e operação, estoque, equipe/papéis, caixa/PDV, relatórios e atividade.
-- Testes declarados: 13 arquivos Feature e 2 Unit PHP; 8 arquivos de teste web. Verificação local posterior: Web 8 arquivos/45 testes passaram; API 101 testes, 100 passaram, 1 foi ignorado, 614 assertions. Contagem não mede cobertura nem qualidade.
-- Validação Web local: Node `v22.24.0`, npm `10.9.9`; `npm ci --no-audit --no-fund`, `npm run lint` sem warnings, `npm test` e `npm run build` passaram. A pequena correção de estado do checkout foi commitada em `ae894fd` e o PR #50 teve build remoto verde.
+- Testes declarados: 13 arquivos Feature e 2 Unit PHP; 8 arquivos de teste web. Verificação local posterior: Web 8 arquivos/48 testes passaram; API 106 testes, 105 passaram, 1 foi ignorado, 644 assertions. Contagem não mede cobertura nem qualidade.
+- Validação Web local: Node `v22.24.0`, npm `10.9.9`; `npm ci --no-audit --no-fund`, lint, `npm test` e `npm run build` passaram. O lint ainda imprime um warning preexistente `react(set-state-in-effect)` na base main; a correção está no PR #50.
 - Validação API local: PHP `8.4.29`, Composer `2.11.4`; `composer install --no-interaction --prefer-dist`, `php vendor/bin/pint --test` (todos os PHPs) e `php artisan test --compact` passaram. O único skip é teste de constraint exclusivo de PostgreSQL; CI usa PostgreSQL 17 e não foi reproduzido localmente.
 - CI: no `origin/main` auditado, workflow API executa Pint em cinco caminhos fixos, testes e build Docker. Existe commit local `e824514` que amplia Pint para toda a árvore PHP; o push foi rejeitado por falta do escopo GitHub `workflow`, portanto ainda não foi validado no Actions nem publicado.
 - Workflow web usa Node 22, `npm ci`, lint, Vitest e build antes de Pages. PR #50: `build` sucesso e `deploy` ignorado em evento de pull request. PR #51 contém documentação e não altera runtime.
@@ -68,15 +68,14 @@ Cada item contém evidência, arquivos, impacto, dependências, proposta, aceite
 - **Solução:** avaliar Pint sobre árvore PHP completa (ou estratégia explícita equivalente) em branch própria.
 - **Aceite/testes:** Pint local em toda a árvore passou; falta publicar a alteração e observar CI no PR. Push foi rejeitado porque a credencial atual não tem escopo `workflow`.
 
-### AUD-03 — Repetição de submissões de compra/venda (P2, risco a validar; não iniciado)
+### AUD-03 — Repetição de submissões de compra/venda (P2, implementado no PR #52; CI pendente)
 
-- **Descrição/evidência:** serviços de pedido e PDV registram transações; não foi identificada chave de idempotência nos contratos/serviços inspecionados. UI desabilita submissão enquanto envia em fluxos conhecidos, mas isso não cobre retry de rede ou repetição externa.
+- **Descrição/evidência:** antes do PR #52, serviços de pedido e PDV não aceitavam chave de idempotência. Agora aceitam UUID opcional; o web envia chave estável para o mesmo payload e muda a chave quando a carga muda.
 - **Arquivos:** `OrderService.php`, `PosSaleService.php`, controllers de pedido/PDV, `OnlineCheckout.tsx` e dashboard POS.
-- **Impacto:** retries podem produzir pedido/venda duplicados embora o saldo seja serializado.
-- **Dependências:** definir semântica de retry compatível com a demo e constraints existentes; sem gateway real.
-- **Solução:** primeiro reproduzir e avaliar; se risco confirmado, desenhar idempotência por operação sem mudar fluxo silenciosamente.
-- **Aceite/testes:** mesma chave/requisição repetida resulta em uma operação; chaves diferentes continuam independentes; concorrência e rollback cobertos.
-
+- **Impacto:** mitiga retry e duplo envio nos clientes atualizados; clientes externos sem `Idempotency-Key` ainda podem criar operações repetidas.
+- **Dependências:** migration aditiva e validação CI PostgreSQL 17; sem gateway real.
+- **Solução:** salvar hash da carga e chave/recurso na mesma transação do pedido ou venda, com escopo por loja, ator e tipo de operação.
+- **Aceite/testes:** SQLite local comprova replay, conflito de payload e uma única baixa de estoque; testes web comprovam retenção da chave em retry. Concorrência PostgreSQL aguarda CI do PR #52.
 ### AUD-04 — E2E e regressão cross-browser ausentes (P2, não iniciado)
 
 - **Descrição/evidência:** testes encontrados são Vitest/Testing Library e PHPUnit; não foi localizado runner E2E.
