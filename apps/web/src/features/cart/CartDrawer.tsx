@@ -27,6 +27,8 @@ export function CartDrawer({
 
   useLayoutEffect(() => {
     const previousFocus = document.activeElement
+    const previousBodyOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     closeButtonRef.current?.focus()
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -42,7 +44,7 @@ export function CartDrawer({
 
       const focusableElements =
         dialogRef.current?.querySelectorAll<HTMLElement>(
-          'button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex="-1"])',
+          'a[href]:not([aria-hidden="true"]), button:not(:disabled):not([aria-hidden="true"]), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [contenteditable="true"], [tabindex]:not([tabindex="-1"])',
         )
 
       if (!focusableElements || focusableElements.length === 0) {
@@ -56,7 +58,11 @@ export function CartDrawer({
         return
       }
 
-      if (event.shiftKey && document.activeElement === firstElement) {
+      if (!dialogRef.current?.contains(document.activeElement)) {
+        event.preventDefault()
+        const target = event.shiftKey ? lastElement : firstElement
+        target.focus()
+      } else if (event.shiftKey && document.activeElement === firstElement) {
         event.preventDefault()
         lastElement.focus()
       } else if (!event.shiftKey && document.activeElement === lastElement) {
@@ -68,6 +74,7 @@ export function CartDrawer({
     document.addEventListener('keydown', handleKeyDown)
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = previousBodyOverflow
       if (previousFocus instanceof HTMLElement) {
         previousFocus.focus()
         window.requestAnimationFrame(() => {
@@ -83,12 +90,15 @@ export function CartDrawer({
     <div className="fixed inset-0 z-50">
       <button
         aria-label="Fechar carrinho"
+        aria-hidden="true"
         className="absolute inset-0 size-full cursor-default bg-[#10231b]/45"
         onClick={onClose}
+        tabIndex={-1}
         type="button"
       />
       <section
-        aria-label="Sua sacola"
+        aria-describedby="cart-dialog-summary"
+        aria-labelledby="cart-dialog-title"
         aria-modal="true"
         className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl"
         ref={dialogRef}
@@ -96,8 +106,8 @@ export function CartDrawer({
       >
         <div className="flex items-center justify-between border-b border-[#e7ebe4] px-5 py-5">
           <div>
-            <h2 className="text-xl font-semibold">Sua sacola</h2>
-            <p className="mt-1 text-sm text-[#78877c]">
+            <h2 className="text-xl font-semibold" id="cart-dialog-title">Sua sacola</h2>
+            <p aria-live="polite" className="mt-1 text-sm text-[#78877c]" id="cart-dialog-summary">
               {itemCount}{' '}
               {itemCount === 1 ? 'item selecionado' : 'itens selecionados'}
             </p>

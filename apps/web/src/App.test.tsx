@@ -97,6 +97,17 @@ afterEach(() => {
 })
 
 describe('storefront catalog', () => {
+  it('provides a keyboard skip link to the main content', () => {
+    installCatalogMock()
+    render(<App />)
+
+    const skipLink = screen.getByRole('link', {
+      name: 'Pular para o conteúdo principal',
+    })
+    expect(skipLink).toHaveAttribute('href', '#main-content')
+    expect(document.getElementById('main-content')).toHaveAttribute('tabindex', '-1')
+  })
+
   it('loads live products and filters them through the catalog API', async () => {
     const user = userEvent.setup()
     const fetchMock = installCatalogMock()
@@ -157,10 +168,16 @@ describe('storefront catalog', () => {
     expect(
       await screen.findByRole('heading', { name: 'Acesse sua conta' }),
     ).toBeVisible()
+    await waitFor(() => {
+      expect(document.getElementById('main-content')).toHaveFocus()
+    })
     await user.click(screen.getByRole('button', { name: 'Voltar à sacola' }))
     const cartDialog = screen.getByRole('dialog', { name: 'Sua sacola' })
     expect(cartDialog).toBeVisible()
     expect(within(cartDialog).getByText('Banana prata')).toBeVisible()
+    expect(
+      within(cartDialog).getByRole('button', { name: 'Fechar sacola' }),
+    ).toHaveFocus()
   })
 
   it('keeps cart items when moving between catalog pages', async () => {

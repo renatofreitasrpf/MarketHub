@@ -15,6 +15,7 @@ import {
   type StoreOrderDetailResponse,
   type StoreOrderSummary,
 } from '../../lib/api'
+import { SkipLink } from '../../components/SkipLink'
 import {
   currencyLabel,
   dateLabel,
@@ -278,6 +279,7 @@ export function StoreOrdersDashboard({
 
   return (
     <div className="min-h-screen bg-[#f7f8f3] text-[#18362b]">
+      <SkipLink focusMainOnMount />
       <header className="border-b border-[#e7ebe4] bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
@@ -316,7 +318,7 @@ export function StoreOrdersDashboard({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6" id="main-content" tabIndex={-1}>
         <div className="mb-6">
           <h1 className="text-3xl font-semibold tracking-tight">
             Pedidos da loja

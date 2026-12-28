@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowLeft, KeyRound } from 'lucide-react'
 import { requestJson } from '../../lib/api'
+import { SkipLink } from '../../components/SkipLink'
 
 type PasswordRecoveryFormProps = {
   initialEmail: string
@@ -167,7 +168,9 @@ export function PasswordResetPage({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7f8f3] px-4 py-10 text-[#18362b]">
+    <>
+      <SkipLink focusMainOnMount />
+      <main className="flex min-h-screen items-center justify-center bg-[#f7f8f3] px-4 py-10 text-[#18362b]" id="main-content" tabIndex={-1}>
       <section className="w-full max-w-xl rounded-3xl border border-[#e7ebe4] bg-white p-6 shadow-sm sm:p-8">
         {isComplete ? (
           <>
@@ -263,6 +266,7 @@ export function PasswordResetPage({
           </>
         )}
       </section>
-    </main>
+      </main>
+    </>
   )
 }

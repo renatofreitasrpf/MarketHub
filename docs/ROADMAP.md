@@ -9,7 +9,7 @@ Roadmap de qualidade para a demonstração existente; não é promessa de plataf
 | 2 | Hardening de CI PHP | P2 | Escopo `workflow` na credencial GitHub | Formatação PHP completa verificada pelo workflow | Commit local `e824514`; push bloqueado por escopo ausente |
 | 3 | Regressão dos fluxos críticos | P2 | Demo publicada e API real | Catálogo e sacola validados em Chromium, Firefox e WebKit; demais jornadas continuam cobertas por testes de componente/feature | Concluída no escopo atual: PR #53 integrado; workflow pós-deploy passou 6/6 |
 | 4 | Idempotência/retry | P2 | CI PostgreSQL 17 | Retry com mesma chave não duplica operação; carga divergente retorna conflito | PR #52 integrado; testes API e build passaram no CI |
-| 5 | Acessibilidade e responsividade | P2 | Roteiro por tela | Findings priorizados, teclado e breakpoints críticos verificados | Pendente |
+| 5 | Acessibilidade e responsividade | P2 | Roteiro por tela | Findings priorizados, teclado e breakpoints críticos verificados | Parcial: skip link/foco visível/modal; E2E do salto passou em Chromium, Firefox e WebKit; leitor de tela, contraste e breakpoints pendentes |
 | 6 | Operação de demo e release | P2 | Checks anteriores | Deploy/rollback documentados e checklist V1 atendida | Pendente |
 
 ## Critérios de priorização
