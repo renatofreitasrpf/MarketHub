@@ -76,3 +76,27 @@ saber: quais práticas ajudam a manter as mudanças pequenas, revisáveis e
 confiáveis?
 
 #DesenvolvimentoDeSoftware #InteligenciaArtificial #React #TypeScript #Laravel #GitHub
+
+## Chamada curta para compartilhar o artigo
+
+Use este texto como publicação no feed ao compartilhar o artigo. Os links são
+separados para facilitar a revisão e a edição antes de publicar:
+
+```text
+Colocar um supermercado inteiro no digital vai muito além de montar um carrinho.
+
+No MarketHub, explorei como conectar vitrine, pedidos, estoque e ponto de venda
+em uma demonstração — e como usar IA para apoiar o desenvolvimento sem abrir mão
+de decisões, revisão e validação humanas.
+
+O projeto está no GitHub e a demo está no ar. Checkout e pagamento são simulados:
+não há cobrança real nem proposta de uso comercial.
+
+Demonstração: https://renatofreitasrpf.github.io/MarketHub/
+Código: https://github.com/renatofreitasrpf/MarketHub
+
+Como você organiza o trabalho com IA para manter mudanças pequenas, revisáveis
+e confiáveis?
+
+#DesenvolvimentoDeSoftware #InteligenciaArtificial #React #TypeScript #Laravel
+```
