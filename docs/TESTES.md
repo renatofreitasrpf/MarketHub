@@ -8,7 +8,7 @@
 
 ## Estado da auditoria em 2026-12-28
 
-Existem 13 arquivos Feature e 2 Unit PHP; a Web tem 9 arquivos Vitest/Testing Library. Validação local portátil: Node 22.24.0/npm 10.9.9, lint, 49 testes e build passaram; lint limpo após o PR #50. PHP 8.4.29/Composer 2.11.4, Composer install, Pint em toda a API e 105 testes passaram (106 total, 1 skip, 644 assertions). A API usou SQLite em memória; o teste específico de constraint PostgreSQL foi ignorado. Docker/PostgreSQL não estão disponíveis localmente. Idempotência de checkout/PDV foi integrada no PR #52; replay/conflict, retry web e CI PostgreSQL 17 passaram. Playwright cobre catálogo real e sacola em Chromium/Firefox/WebKit. Após o merge do PR #53, o workflow pós-deploy 52302815233 passou 6/6 casos (37,5 s). Consulte [AUDITORIA.md](./AUDITORIA.md).
+Existem 13 arquivos Feature e 2 Unit PHP; a Web tem 9 arquivos Vitest/Testing Library. Validação local portátil: Node 22.24.0/npm 10.9.9, lint, 49 testes e build passaram; lint limpo após o PR #50. PHP 8.4.29/Composer 2.11.4, Composer install, Pint em toda a API e 105 testes passaram (106 total, 1 skip, 644 assertions). A API usou SQLite em memória; o teste específico de constraint PostgreSQL foi ignorado. Docker/PostgreSQL não estão disponíveis localmente. Idempotência de checkout/PDV foi integrada no PR #52; replay/conflict, retry web e CI PostgreSQL 17 passaram. Playwright cobre catálogo real, sacola, responsividade e contraste em Chromium/Firefox/WebKit. O workflow pós-deploy #18 (`52346996981`), após o PR #60, passou 12/12 casos em 43,9 s. Consulte [AUDITORIA.md](./AUDITORIA.md).
 
 ## Lacunas e foco
 
