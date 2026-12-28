@@ -133,6 +133,10 @@ class AuthTest extends TestCase
         $this->get('/api/v1/auth/addresses')
             ->assertUnauthorized()
             ->assertJsonPath('message', 'Unauthenticated.');
+
+        $this->get('/api/user')
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Unauthenticated.');
     }
 
     public function test_customer_can_partially_update_an_address_without_clearing_its_default(): void
