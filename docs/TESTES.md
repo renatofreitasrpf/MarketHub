@@ -63,3 +63,9 @@ Registrar commit, versões efetivas, comando, código de saída, resumo e ambien
 - PR #71 removeu o mínimo global e ampliou a regressão de checkout para larguras CSS de 305, 320, 360, 390 e 768 px, verificando que a largura do documento não exceda a área útil.
 - Após o merge `6e6e023`, o deploy Pages run 80 passou; a regressão pós-deploy run 28 (`52381547029`) passou 21/21 em 1m53s nos motores Chromium, Firefox e WebKit.
 - A cobertura é limitada à jornada anônima do checkout. Não representa auditoria de overflow de todas as views nem valida checkout autenticado.
+
+## Limites dos controles do checkout — 2026-12-28
+
+- PR #73 verifica, em 305, 320, 360, 390 e 768 CSS px, que o botão de retorno, campos E-mail/Senha e ação de continuidade estão visíveis e contidos na largura útil, além de preservar a checagem de overflow do documento.
+- O build do PR passou: 10 arquivos Vitest e 62 testes. Após o merge `b6668d5` e deploy Pages run 82, a regressão pós-deploy run 30 (`52383562214`) passou 21/21 em 1m51s nos motores Chromium, Firefox e WebKit.
+- O caso continua sendo checkout anônimo: não verifica autenticação, validação do formulário após envio, estoque, pagamento ou conclusão de pedido.
