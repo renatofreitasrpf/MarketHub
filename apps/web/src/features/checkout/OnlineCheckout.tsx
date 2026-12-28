@@ -211,7 +211,7 @@ export function OnlineCheckout({
             <p className="text-xl font-bold tracking-tight">
               Market<span className="text-[#4d8c5f]">Hub</span>
             </p>
-            <p className="text-[10px] font-semibold tracking-[0.16em] text-[#78877c]">
+            <p className="text-[10px] font-semibold tracking-[0.16em] text-[#58695c]">
               FINALIZAR COMPRA
             </p>
           </div>
@@ -232,13 +232,13 @@ export function OnlineCheckout({
             <span className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#e8f3e7] text-[#36804c]">
               <CheckCircle2 aria-hidden="true" size={34} />
             </span>
-            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#4d8c5f]">
+            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#376d47]">
               Pedido confirmado
             </p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">
               Obrigado, {customerName}!
             </h1>
-            <p className="mt-3 text-sm text-[#78877c]">
+            <p className="mt-3 text-sm text-[#58695c]">
               Pedido #{order.id} · {order.fulfillment_method === 'delivery' ? 'Entrega' : 'Retirada'}
             </p>
             <p className="mt-6 text-sm text-[#68796e]">Total confirmado pela loja</p>
@@ -265,13 +265,13 @@ export function OnlineCheckout({
         ) : (
           <>
             <div className="mb-7">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#4d8c5f]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#376d47]">
                 Sua compra
               </p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight">
                 {token ? 'Entrega ou retirada' : 'Acesse sua conta'}
               </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-[#78877c]">
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-[#58695c]">
                 {token
                   ? `Olá, ${customerName}. Escolha como deseja receber seu pedido.`
                   : 'Entre ou crie uma conta para confirmar seu pedido com segurança.'}
@@ -303,7 +303,7 @@ export function OnlineCheckout({
                           className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
                             authMode === 'login'
                               ? 'bg-white text-[#1c4434] shadow-sm'
-                              : 'text-[#78877c]'
+                              : 'text-[#58695c]'
                           }`}
                           onClick={() => {
                             setAuthMode('login')
@@ -318,7 +318,7 @@ export function OnlineCheckout({
                           className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
                             authMode === 'register'
                               ? 'bg-white text-[#1c4434] shadow-sm'
-                              : 'text-[#78877c]'
+                              : 'text-[#58695c]'
                           }`}
                           onClick={() => {
                             setAuthMode('register')
@@ -439,7 +439,7 @@ export function OnlineCheckout({
                               <ShoppingBag aria-hidden="true" size={16} />
                               Retirar na loja
                             </span>
-                            <span className="mt-1 block text-xs text-[#78877c]">
+                            <span className="mt-1 block text-xs text-[#58695c]">
                               Sem taxa de entrega.
                             </span>
                           </span>
@@ -457,7 +457,7 @@ export function OnlineCheckout({
                               <Truck aria-hidden="true" size={16} />
                               Receber em casa
                             </span>
-                            <span className="mt-1 block text-xs text-[#78877c]">
+                            <span className="mt-1 block text-xs text-[#58695c]">
                               Informe o endereço para entrega.
                             </span>
                           </span>
@@ -466,7 +466,7 @@ export function OnlineCheckout({
                       {fulfillmentMethod === 'delivery' && (
                         <div className="space-y-4">
                           {isLoadingAddresses ? (
-                            <p className="text-sm text-[#78877c]">
+                            <p className="text-sm text-[#58695c]">
                               Carregando endereços salvos…
                             </p>
                           ) : addresses.length > 0 ? (

@@ -107,7 +107,7 @@ export function CartDrawer({
         <div className="flex items-center justify-between border-b border-[#e7ebe4] px-5 py-5">
           <div>
             <h2 className="text-xl font-semibold" id="cart-dialog-title">Sua sacola</h2>
-            <p aria-live="polite" className="mt-1 text-sm text-[#78877c]" id="cart-dialog-summary">
+            <p aria-live="polite" className="mt-1 text-sm text-[#58695c]" id="cart-dialog-summary">
               {itemCount}{' '}
               {itemCount === 1 ? 'item selecionado' : 'itens selecionados'}
             </p>
@@ -139,7 +139,7 @@ export function CartDrawer({
                     <p className="truncate text-sm font-semibold">
                       {product.name}
                     </p>
-                    <p className="mt-1 text-xs text-[#78877c]">
+                    <p className="mt-1 text-xs text-[#58695c]">
                       {formatCurrency(product.price)} / {product.unit}
                     </p>
                   </div>
@@ -172,7 +172,7 @@ export function CartDrawer({
                 <span className="text-[#68796e]">Subtotal</span>
                 <span className="font-semibold">{formatCurrency(total)}</span>
               </div>
-              <p className="mt-2 text-xs text-[#78877c]">
+              <p className="mt-2 text-xs text-[#58695c]">
                 Entrega e descontos são calculados na próxima etapa.
               </p>
               <button
@@ -191,7 +191,7 @@ export function CartDrawer({
               <ShoppingBasket aria-hidden="true" size={30} />
             </span>
             <p className="mt-4 font-semibold">Sua sacola está vazia</p>
-            <p className="mt-2 text-sm text-[#78877c]">
+            <p className="mt-2 text-sm text-[#58695c]">
               Explore os produtos e adicione seus favoritos.
             </p>
           </div>

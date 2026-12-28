@@ -13,11 +13,12 @@ Existem 13 arquivos Feature e 2 Unit PHP; a Web tem 9 arquivos Vitest/Testing Li
 ## Lacunas e foco
 
 - E2E pós-deploy é deliberado: o workflow valida a demo após publicação da branch principal, preservando a origem CORS permitida e a API real.
-- Cobertura E2E atual limita-se ao catálogo e à sacola; login/checkout/POS exigem contas e dados de teste isolados ainda não disponíveis.
+- Cobertura E2E atual inclui catálogo real, sacola e teclado, busca/overflow em seis larguras e verificação de contraste de texto em fundos sólidos; login/checkout/POS exigem contas e dados de teste isolados ainda não disponíveis. O cálculo de contraste não cobre fundos com imagem/gradiente nem equivale a uma auditoria WCAG completa.
 - A execução local contra a versão publicada anterior à correção encontrou retorno de foco inconsistente no WebKit; após a correção, o workflow pós-deploy confirmou os seis casos cross-browser em 2026-12-28. Repetir após mudanças de UI relevantes.
 - Manter cobertura de autorização negativa, isolamento por usuário/loja, estoque insuficiente, arredondamento de dinheiro, rollback e constraints PostgreSQL.
 - Validar migrations em banco PostgreSQL descartável, sem apontar testes para produção.
 - Validar acessibilidade manual com teclado/leitor de tela e automação semântica; não inferir WCAG a partir de lint.
+- O teste de contraste E2E pode rodar localmente contra o build; para validar texto do catálogo real, usar somente a regressão pós-deploy, pois a API pública não autoriza CORS para origem localhost.
 
 ## Evidência
 

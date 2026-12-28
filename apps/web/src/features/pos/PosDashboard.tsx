@@ -400,7 +400,7 @@ export function PosDashboard({ onBack }: PosDashboardProps) {
                       <button aria-label={`Remover ${product.name}`} onClick={() => setQuantity(product, 0)} type="button"><Trash2 size={15} /></button>
                     </div>
                   ))}
-                  {cartEntries.length === 0 && <p className="text-sm text-[#78877c]">Nenhum produto selecionado.</p>}
+                  {cartEntries.length === 0 && <p className="text-sm text-[#58695c]">Nenhum produto selecionado.</p>}
                 </div>
                 <div className="mt-4 border-t pt-4 text-lg font-semibold">Total {formatCurrency(cartTotal)}</div>
                 <label className="mt-4 block text-sm font-medium">
@@ -434,7 +434,7 @@ export function PosDashboard({ onBack }: PosDashboardProps) {
                 <input aria-label="Motivo da movimentação" className="mt-3 w-full rounded-xl border px-3 py-2.5" value={movementReason} onChange={(event) => setMovementReason(event.target.value)} placeholder="Justificativa" required />
                 <input aria-label="Referência da movimentação" className="mt-3 w-full rounded-xl border px-3 py-2.5" value={movementReference} onChange={(event) => setMovementReference(event.target.value)} placeholder="Referência opcional" />
                 <button className="mt-3 w-full rounded-xl border px-4 py-2.5 font-semibold" disabled={isLoading} type="submit">Registrar</button>
-                {movements.length > 0 && <p className="mt-3 text-xs text-[#78877c]">{movements.length} movimentação(ões) registradas neste turno.</p>}
+                {movements.length > 0 && <p className="mt-3 text-xs text-[#58695c]">{movements.length} movimentação(ões) registradas neste turno.</p>}
               </form>
 
               <form className="rounded-3xl border bg-white p-5 shadow-sm" onSubmit={closeShift}>

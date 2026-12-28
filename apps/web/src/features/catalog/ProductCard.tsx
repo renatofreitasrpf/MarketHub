@@ -49,7 +49,7 @@ export function ProductCard({
       </div>
 
       <div className="px-1 pb-1 pt-3.5">
-        <p className="truncate text-[10px] font-semibold uppercase tracking-[0.1em] text-[#7c8d80] sm:text-[11px]">
+        <p className="truncate text-[10px] font-semibold uppercase tracking-[0.1em] text-[#536557] sm:text-[11px]">
           {product.category}
         </p>
         <h3 className="mt-1 min-h-10 text-sm font-semibold leading-5 text-[#243d30] sm:text-[15px]">

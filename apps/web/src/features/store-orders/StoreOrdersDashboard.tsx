@@ -295,7 +295,7 @@ export function StoreOrdersDashboard({
               <p className="text-xl font-bold tracking-tight">
                 Market<span className="text-[#4d8c5f]">Hub</span>
               </p>
-              <p className="text-[10px] font-semibold tracking-[0.16em] text-[#78877c]">
+              <p className="text-[10px] font-semibold tracking-[0.16em] text-[#58695c]">
                 OPERAÇÃO DE PEDIDOS
               </p>
             </div>
@@ -463,12 +463,12 @@ export function StoreOrdersDashboard({
                               {statusLabel(order.status)}
                             </span>
                           </div>
-                          <p className="mt-1 text-sm text-[#78877c]">
+                          <p className="mt-1 text-sm text-[#58695c]">
                             {dateLabel(order.created_at)}
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-xs text-[#78877c]">Total</p>
+                          <p className="text-xs text-[#58695c]">Total</p>
                           <p className="text-lg font-semibold">
                             {currencyLabel(order.total)}
                           </p>
@@ -579,7 +579,7 @@ export function StoreOrdersDashboard({
                                     <p className="font-semibold text-[#344b3d]">
                                       {statusLabel(history.to_status)}
                                     </p>
-                                    <p className="mt-0.5 text-xs text-[#78877c]">
+                                    <p className="mt-0.5 text-xs text-[#58695c]">
                                       {history.actor.name} ·{' '}
                                       {dateLabel(history.created_at)}
                                     </p>

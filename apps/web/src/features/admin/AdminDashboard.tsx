@@ -577,7 +577,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
               <p className="text-xl font-bold tracking-tight">
                 Market<span className="text-[#4d8c5f]">Hub</span>
               </p>
-              <p className="text-[10px] font-semibold tracking-[0.16em] text-[#78877c]">
+              <p className="text-[10px] font-semibold tracking-[0.16em] text-[#58695c]">
                 PAINEL OPERACIONAL
               </p>
             </div>
@@ -613,13 +613,13 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8" id="main-content" tabIndex={-1}>
         <div className="mb-7">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#4d8c5f]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#376d47]">
             Gestão da loja
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
             Painel da loja
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#78877c]">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#58695c]">
             Acompanhe vendas, produtos mais vendidos, estoque baixo e atividades da equipe.
           </p>
         </div>
@@ -648,7 +648,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
               </span>
               <div>
                 <h2 className="text-lg font-semibold">Acesse sua conta de funcionário</h2>
-                <p className="mt-1 text-sm leading-5 text-[#78877c]">
+                <p className="mt-1 text-sm leading-5 text-[#58695c]">
                   Entre com uma conta que tenha permissão para visualizar relatórios.
                 </p>
               </div>
@@ -849,7 +849,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                     {dashboard.topProducts.length > 0 ? (
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
-                          <thead className="bg-[#f8faf7] text-xs text-[#78877c]">
+                          <thead className="bg-[#f8faf7] text-xs text-[#58695c]">
                             <tr>
                               <th className="px-5 py-3 font-semibold">Produto</th>
                               <th className="px-3 py-3 font-semibold">Qtd.</th>
@@ -1284,7 +1284,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                               <td className="px-3 py-3">
                                 {formatQuantity(movement.balance_after)} {movement.product.unit}
                               </td>
-                              <td className="px-5 py-3 text-right text-xs text-[#78877c]">
+                              <td className="px-5 py-3 text-right text-xs text-[#58695c]">
                                 {dateTimeLabel(movement.created_at)}
                               </td>
                             </tr>
@@ -1313,7 +1313,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                             <p className="text-sm font-semibold text-[#31483a]">
                               {actionLabels[item.action] ?? item.action}
                             </p>
-                            <p className="mt-0.5 text-xs text-[#78877c]">
+                            <p className="mt-0.5 text-xs text-[#58695c]">
                               {item.actor.name} · {activityDetails(item)}
                             </p>
                           </div>
@@ -1354,7 +1354,7 @@ function MetricCard({
       }`}
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-[#78877c]">{label}</p>
+        <p className="text-sm font-medium text-[#58695c]">{label}</p>
         <span
           className={`flex size-9 items-center justify-center rounded-xl ${
             warning ? 'bg-[#fbf2df] text-[#a87921]' : 'bg-[#edf4eb] text-[#4d8c5f]'
