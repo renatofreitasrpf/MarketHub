@@ -115,6 +115,7 @@ function App() {
   const [categoryError, setCategoryError] = useState('')
   const [cart, setCart] = useState<Record<string, CartEntry>>({})
   const [isCartOpen, setIsCartOpen] = useState(false)
+  const cartTriggerRef = useRef<HTMLButtonElement>(null)
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
   const previousPage = useRef({ activeView, isCheckoutOpen })
 
@@ -264,7 +265,10 @@ function App() {
       return nextCart
     })
   }
-  const closeCart = useCallback(() => setIsCartOpen(false), [])
+  const closeCart = useCallback(() => {
+    setIsCartOpen(false)
+    window.requestAnimationFrame(() => cartTriggerRef.current?.focus())
+  }, [])
 
   if (passwordResetLink) {
     return (
@@ -392,6 +396,7 @@ function App() {
             aria-label={`Abrir carrinho. ${cartItemCount} ${cartItemCount === 1 ? 'produto' : 'produtos'}`}
             className="relative ml-auto flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#1c4434] text-white transition hover:bg-[#285c45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4d8c5f]"
             onClick={() => setIsCartOpen(true)}
+            ref={cartTriggerRef}
             type="button"
           >
             <ShoppingCart aria-hidden="true" size={20} />

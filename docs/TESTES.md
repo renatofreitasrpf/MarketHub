@@ -23,3 +23,11 @@ Existem 13 arquivos Feature e 2 Unit PHP; a Web tem 9 arquivos Vitest/Testing Li
 ## Evidência
 
 Registrar commit, versões efetivas, comando, código de saída, resumo e ambiente. Nunca converter execução remota de outro SHA em resultado local deste checkout. PR #50 teve build remoto verde; detalhes no registro de auditoria.
+
+## Reexecução local da regressão da sacola — 2026-12-28
+
+- `npm run lint`: passou.
+- `npm test -- --run`: 10 arquivos e 62 testes passaram.
+- `npm run build`: passou (TypeScript e Vite).
+- Playwright serial contra o Vite local com proxy temporário para a API real: 12/12 em Chromium, Firefox e WebKit. O proxy não foi incluído no código entregue.
+- A sacola é aberta, fechada por Escape e tem o foco de volta verificado antes da troca de viewport; em seguida, sua geometria interna e posição na tela são verificadas em 320, 360, 390, 768, 1280 e 2560 px. A busca continua verificando overflow do documento nas mesmas larguras.

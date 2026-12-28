@@ -17,12 +17,41 @@ test('loads the live catalog and keeps cart dialog keyboard-accessible', async (
 
   const cart = page.getByRole('dialog', { name: 'Sua sacola' })
   await expect(cart).toBeVisible()
+  await expect(cart.getByRole('button', { name: 'Fechar sacola' })).toBeFocused()
   await expect(cart.getByText('Banana prata')).toBeVisible()
   await expect(cart.getByText('1 item selecionado')).toBeVisible()
 
   await page.keyboard.press('Escape')
   await expect(cart).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Abrir carrinho. 1 produto' })).toBeFocused()
+  const cartTrigger = page.getByRole('button', { name: 'Abrir carrinho. 1 produto' })
+  await expect(cartTrigger).toBeFocused()
+  await cartTrigger.click()
+  await expect(cart).toBeVisible()
+
+  for (const width of [320, 360, 390, 768, 1280, 2560]) {
+    await page.setViewportSize({ width, height: 900 })
+
+    const geometry = await cart.evaluate((dialog) => {
+      const bounds = dialog.getBoundingClientRect()
+      return {
+        left: bounds.left,
+        right: bounds.right,
+        clientWidth: dialog.clientWidth,
+        scrollWidth: dialog.scrollWidth,
+        viewportWidth: document.documentElement.clientWidth,
+      }
+    })
+
+    expect(geometry.left, `cart should remain on-screen at ${width}px`).toBeGreaterThanOrEqual(0)
+    expect(geometry.right, `cart should remain on-screen at ${width}px`).toBeLessThanOrEqual(
+      geometry.viewportWidth,
+    )
+    expect(
+      geometry.scrollWidth,
+      `cart content should not overflow horizontally at ${width}px`,
+    ).toBeLessThanOrEqual(geometry.clientWidth)
+  }
+
 })
 
 test('keyboard users can skip storefront navigation to the main content', async ({ page }) => {
@@ -55,13 +84,13 @@ test('searches the live catalog without horizontal overflow across viewport widt
 
     const dimensions = await page.evaluate(() => ({
       documentWidth: document.documentElement.scrollWidth,
-      viewportWidth: window.innerWidth,
+      contentWidth: document.documentElement.clientWidth,
     }))
 
     expect(
       dimensions.documentWidth,
       `document should not overflow horizontally at ${width}px`,
-    ).toBeLessThanOrEqual(dimensions.viewportWidth)
+    ).toBeLessThanOrEqual(dimensions.contentWidth)
   }
 })
 
