@@ -225,6 +225,57 @@ describe('storefront catalog', () => {
     )
   })
 
+  it('retries a failed catalog request without substituting mock products', async () => {
+    const user = userEvent.setup()
+    let productRequestCount = 0
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input))
+      if (url.pathname.endsWith('/categories')) {
+        return { json: async () => ({ data: categories }), ok: true, status: 200 } as Response
+      }
+
+      productRequestCount += 1
+      if (productRequestCount === 1) {
+        return {
+          json: async () => ({ message: 'Catálogo temporariamente indisponível.' }),
+          ok: false,
+          status: 503,
+        } as Response
+      }
+
+      return {
+        json: async () => ({
+          data: products,
+          meta: { current_page: 1, last_page: 1, total: products.length },
+        }),
+        ok: true,
+        status: 200,
+      } as Response
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<App />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Catálogo temporariamente indisponível.',
+    )
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+
+    expect(await screen.findByRole('heading', { name: 'Banana prata' })).toBeVisible()
+    expect(productRequestCount).toBe(2)
+  })
+
+  it('lets shoppers clear an empty search and category filter', async () => {
+    const user = userEvent.setup()
+    installCatalogMock()
+    render(<App />)
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar produtos' }), 'abacaxi')
+    await user.click(await screen.findByRole('button', { name: 'Padaria' }))
+    await user.click(await screen.findByRole('button', { name: 'Limpar busca e filtros' }))
+
+    expect(await screen.findByRole('heading', { name: 'Banana prata' })).toBeVisible()
+  })
+
   it('closes the cart with Escape and restores focus', async () => {
     const user = userEvent.setup()
     installCatalogMock()
