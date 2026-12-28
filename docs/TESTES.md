@@ -24,6 +24,12 @@ Existem 13 arquivos Feature e 2 Unit PHP; a Web tem 9 arquivos Vitest/Testing Li
 
 Registrar commit, versões efetivas, comando, código de saída, resumo e ambiente. Nunca converter execução remota de outro SHA em resultado local deste checkout. PR #50 teve build remoto verde; detalhes no registro de auditoria.
 
+## CI da API e cobertura Pint — 2026-12-28
+
+- PR #55 (`e3ed846`, merge `2f1a0fd`) removeu a lista fixa de caminhos da verificação Pint; `api-tests.yml` executa `php vendor/bin/pint --test` sem argumentos de caminho.
+- Workflow API `52305957514` passou no commit de merge. O job inclui PostgreSQL 17, Pint, `php artisan test --compact` e `docker build`.
+- A execução PostgreSQL/Docker permanece não reproduzida neste computador; o resultado remoto não é descrito como execução local.
+
 ## Reexecução local da regressão da sacola — 2026-12-28
 
 - `npm run lint`: passou.
