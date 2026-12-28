@@ -1,5 +1,8 @@
 # MarketHub
 
+[![API tests](https://github.com/renatofreitasrpf/MarketHub/actions/workflows/api-tests.yml/badge.svg?branch=main)](https://github.com/renatofreitasrpf/MarketHub/actions/workflows/api-tests.yml)
+[![Deploy to GitHub Pages](https://github.com/renatofreitasrpf/MarketHub/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/renatofreitasrpf/MarketHub/actions/workflows/deploy.yml)
+
 MarketHub is a hybrid supermarket platform for online shopping and in-store sales, with a shared catalog, inventory, and operations.
 
 AI is used as a supporting tool for planning, implementation, documentation, review, and testing. Technical decisions, validation, and responsibility for the code remain with the author.
