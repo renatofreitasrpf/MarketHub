@@ -30,4 +30,5 @@ Registrar commit, versões efetivas, comando, código de saída, resumo e ambien
 - `npm test -- --run`: 10 arquivos e 62 testes passaram.
 - `npm run build`: passou (TypeScript e Vite).
 - Playwright serial contra o Vite local com proxy temporário para a API real: 12/12 em Chromium, Firefox e WebKit. O proxy não foi incluído no código entregue.
+- Após o merge de `c241110`, deploy `52360857597` passou; Playwright pós-deploy `52360993257` passou 12/12 em 39 s na URL pública, Chromium, Firefox e WebKit.
 - A sacola é aberta, fechada por Escape e tem o foco de volta verificado antes da troca de viewport; em seguida, sua geometria interna e posição na tela são verificadas em 320, 360, 390, 768, 1280 e 2560 px. A busca continua verificando overflow do documento nas mesmas larguras.
