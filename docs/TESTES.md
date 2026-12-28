@@ -13,7 +13,7 @@ Existem 13 arquivos Feature e 2 Unit PHP; a Web tem 9 arquivos Vitest/Testing Li
 ## Lacunas e foco
 
 - E2E pós-deploy é deliberado: o workflow valida a demo após publicação da branch principal, preservando a origem CORS permitida e a API real.
-- Cobertura E2E atual inclui catálogo real, sacola e teclado, busca/overflow em seis larguras e verificação de contraste de texto em fundos sólidos; login/checkout/POS exigem contas e dados de teste isolados ainda não disponíveis. O cálculo de contraste não cobre fundos com imagem/gradiente nem equivale a uma auditoria WCAG completa.
+- Cobertura E2E atual inclui catálogo real, sacola, link de salto, transição teclado vitrine/painel com foco, campos de acesso nomeados, busca/overflow em seis larguras e verificação de contraste de texto em fundos sólidos; login/checkout/POS exigem contas e dados de teste isolados ainda não disponíveis. O cálculo de contraste não cobre fundos com imagem/gradiente nem equivale a uma auditoria WCAG completa.
 - A execução local contra a versão publicada anterior à correção encontrou retorno de foco inconsistente no WebKit; após a correção, o workflow pós-deploy confirmou os seis casos cross-browser em 2026-12-28. Repetir após mudanças de UI relevantes.
 - Manter cobertura de autorização negativa, isolamento por usuário/loja, estoque insuficiente, arredondamento de dinheiro, rollback e constraints PostgreSQL.
 - Validar migrations em banco PostgreSQL descartável, sem apontar testes para produção.
@@ -38,3 +38,9 @@ Registrar commit, versões efetivas, comando, código de saída, resumo e ambien
 - Playwright serial contra o Vite local com proxy temporário para a API real: 12/12 em Chromium, Firefox e WebKit. O proxy não foi incluído no código entregue.
 - Após o merge de `c241110`, deploy `52360857597` passou; Playwright pós-deploy `52360993257` passou 12/12 em 39 s na URL pública, Chromium, Firefox e WebKit.
 - A sacola é aberta, fechada por Escape e tem o foco de volta verificado antes da troca de viewport; em seguida, sua geometria interna e posição na tela são verificadas em 320, 360, 390, 768, 1280 e 2560 px. A busca continua verificando overflow do documento nas mesmas larguras.
+
+## Regressão de foco entre views — 2026-12-28
+
+- PR #65 adicionou um E2E para ativar o painel da loja e retornar à vitrine usando Enter, confirmar foco no conteúdo principal nas duas transições e verificar os nomes acessíveis dos campos Loja, E-mail e Senha.
+- A jornada foi reproduzida manualmente na demo publicada no Chromium. Após o merge `d02a430` e deploy Pages #74, a regressão pós-deploy #22 (`52364762077`) passou 15/15 testes em 41,2 s nos três motores configurados.
+- O cenário exercita apenas a tela de acesso não autenticada; não valida leitor de tela, autenticação, checkout ou PDV.
