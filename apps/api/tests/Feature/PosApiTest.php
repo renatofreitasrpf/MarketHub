@@ -388,6 +388,84 @@ class PosApiTest extends TestCase
         ]);
     }
 
+    public function test_repeated_pos_sale_with_the_same_idempotency_key_returns_the_original_sale(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $store = $this->createStore('central');
+        $offer = $this->createOffer($store, '2.50');
+        $this->receiveStock($offer, '5.000');
+        $cashier = $this->createStaffUser('attendant', $store);
+        $token = $cashier->createToken('cashier')->plainTextToken;
+        $shiftPath = "/api/v1/stores/{$store->slug}/cash-register-shifts";
+        $salesPath = "/api/v1/stores/{$store->slug}/pos/sales";
+        $key = '8f3a7f7b-d2ae-45a2-b4f8-3bde929f4310';
+        $body = [
+            'payment_method' => PaymentMethod::Cash->value,
+            'cash_received' => '5.00',
+            'items' => [['product_id' => $offer->product_id, 'quantity' => '2']],
+        ];
+
+        $this->withToken($token)
+            ->postJson($shiftPath, ['opening_cash' => '20.00'])
+            ->assertCreated();
+
+        $first = $this->withToken($token)
+            ->withHeader('Idempotency-Key', $key)
+            ->postJson($salesPath, $body)
+            ->assertCreated();
+        $replay = $this->withToken($token)
+            ->withHeader('Idempotency-Key', $key)
+            ->postJson($salesPath, $body)
+            ->assertCreated();
+
+        $this->assertSame($first->json('data.id'), $replay->json('data.id'));
+        $this->assertDatabaseCount('pos_sales', 1);
+        $this->assertDatabaseCount('idempotency_requests', 1);
+        $this->assertDatabaseHas('store_inventories', [
+            'store_product_id' => $offer->id,
+            'on_hand' => '3.000',
+        ]);
+    }
+
+    public function test_pos_sale_rejects_reusing_an_idempotency_key_for_a_different_payload(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $store = $this->createStore('central');
+        $offer = $this->createOffer($store, '2.50');
+        $this->receiveStock($offer, '5.000');
+        $cashier = $this->createStaffUser('attendant', $store);
+        $token = $cashier->createToken('cashier')->plainTextToken;
+        $shiftPath = "/api/v1/stores/{$store->slug}/cash-register-shifts";
+        $salesPath = "/api/v1/stores/{$store->slug}/pos/sales";
+        $key = '8f3a7f7b-d2ae-45a2-b4f8-3bde929f4310';
+
+        $this->withToken($token)
+            ->postJson($shiftPath, ['opening_cash' => '20.00'])
+            ->assertCreated();
+        $this->withToken($token)
+            ->withHeader('Idempotency-Key', $key)
+            ->postJson($salesPath, [
+                'payment_method' => PaymentMethod::Pix->value,
+                'items' => [['product_id' => $offer->product_id, 'quantity' => '1']],
+            ])
+            ->assertCreated();
+
+        $this->withToken($token)
+            ->withHeader('Idempotency-Key', $key)
+            ->postJson($salesPath, [
+                'payment_method' => PaymentMethod::Pix->value,
+                'items' => [['product_id' => $offer->product_id, 'quantity' => '2']],
+            ])
+            ->assertConflict()
+            ->assertJsonPath('code', 'idempotency_key_conflict');
+
+        $this->assertDatabaseCount('pos_sales', 1);
+        $this->assertDatabaseHas('store_inventories', [
+            'store_product_id' => $offer->id,
+            'on_hand' => '4.000',
+        ]);
+    }
+
     private function createStore(string $slug): Store
     {
         return Store::create([

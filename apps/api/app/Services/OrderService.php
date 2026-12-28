@@ -20,7 +20,10 @@ use InvalidArgumentException;
 
 class OrderService
 {
-    public function __construct(private readonly InventoryService $inventory) {}
+    public function __construct(
+        private readonly InventoryService $inventory,
+        private readonly IdempotencyService $idempotency,
+    ) {}
 
     /**
      * @param  array<int, array{product_id: int, quantity: string}>  $requestedItems
@@ -32,9 +35,41 @@ class OrderService
         ?string $deliveryAddress,
         array $requestedItems,
         ?string $couponCode = null,
+        ?string $idempotencyKey = null,
     ): Order {
-        return DB::transaction(function () use ($store, $customer, $fulfillmentMethod, $deliveryAddress, $requestedItems, $couponCode): Order {
+        $normalizedCouponCode = $couponCode === null ? null : strtoupper(trim($couponCode));
+
+        return DB::transaction(function () use (
+            $store,
+            $customer,
+            $fulfillmentMethod,
+            $deliveryAddress,
+            $requestedItems,
+            $normalizedCouponCode,
+            $idempotencyKey,
+        ): Order {
             $store = Store::query()->findOrFail($store->id);
+
+            if ($idempotencyKey !== null) {
+                $resourceId = $this->idempotency->replayOrReserve(
+                    $store,
+                    $customer,
+                    'online_order',
+                    $idempotencyKey,
+                    [
+                        'fulfillment_method' => $fulfillmentMethod->value,
+                        'delivery_address' => $deliveryAddress,
+                        'items' => $requestedItems,
+                        'coupon_code' => $normalizedCouponCode,
+                    ],
+                );
+
+                if ($resourceId !== null) {
+                    return Order::query()
+                        ->with(['items', 'statusHistories.actor'])
+                        ->findOrFail($resourceId);
+                }
+            }
 
             if (! $store->is_active) {
                 throw new UnavailableOrderStoreException('This store is not accepting orders.');
@@ -74,9 +109,9 @@ class OrderService
             $coupon = null;
             $discount = Money::zero();
 
-            if ($couponCode !== null && trim($couponCode) !== '') {
+            if ($normalizedCouponCode !== null && $normalizedCouponCode !== '') {
                 $coupon = Coupon::query()
-                    ->where('code', strtoupper(trim($couponCode)))
+                    ->where('code', $normalizedCouponCode)
                     ->where('is_active', true)
                     ->first();
 
@@ -138,6 +173,16 @@ class OrderService
                     '-'.$quantity->toDecimal(),
                     $customer,
                     reference: 'online-order:'.$order->id,
+                );
+            }
+
+            if ($idempotencyKey !== null) {
+                $this->idempotency->complete(
+                    $store,
+                    $customer,
+                    'online_order',
+                    $idempotencyKey,
+                    $order->id,
                 );
             }
 

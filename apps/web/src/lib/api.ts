@@ -13,6 +13,7 @@ export const apiRequestTimeoutMs = 30_000
 
 type RequestOptions = {
   body?: unknown
+  idempotencyKey?: string
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   token?: string
 }
@@ -54,6 +55,9 @@ export async function requestJson<T>(
   const headers = new Headers({ Accept: 'application/json' })
   if (options.token) {
     headers.set('Authorization', `Bearer ${options.token}`)
+  }
+  if (options.idempotencyKey) {
+    headers.set('Idempotency-Key', options.idempotencyKey)
   }
   if (options.body !== undefined) {
     headers.set('Content-Type', 'application/json')

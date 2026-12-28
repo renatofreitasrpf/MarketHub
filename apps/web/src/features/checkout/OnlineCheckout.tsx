@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, CheckCircle2, ShoppingBag, Truck } from 'lucide-react'
 import { formatCurrency } from '../../lib/currency'
+import { createIdempotencyKey } from '../../lib/idempotency'
 import {
   defaultStoreSlug,
   requestJson,
@@ -62,6 +63,7 @@ export function OnlineCheckout({
   const [order, setOrder] = useState<OrderResponse['data'] | null>(null)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const orderRequest = useRef<{ fingerprint: string; key: string } | null>(null)
   const isLoadingAddresses = Boolean(token) && addressesLoadedForToken !== token
 
   useEffect(() => {
@@ -160,25 +162,33 @@ export function OnlineCheckout({
         throw new Error('Selecione um endereço salvo ou informe outro endereço.')
       }
 
+      const body = {
+        fulfillment_method: fulfillmentMethod,
+        ...(fulfillmentMethod === 'delivery'
+          ? { delivery_address: resolvedDeliveryAddress }
+          : {}),
+        ...(couponCode.trim() ? { coupon_code: couponCode.trim() } : {}),
+        items: entries.map(({ product, quantity }) => ({
+          product_id: Number(product.id),
+          quantity: String(quantity),
+        })),
+      }
+      const fingerprint = JSON.stringify(body)
+      if (orderRequest.current?.fingerprint !== fingerprint) {
+        orderRequest.current = { fingerprint, key: createIdempotencyKey() }
+      }
+
       const result = await requestJson<OrderResponse>(
         `/stores/${encodeURIComponent(defaultStoreSlug)}/orders`,
         {
           method: 'POST',
           token,
-          body: {
-            fulfillment_method: fulfillmentMethod,
-            ...(fulfillmentMethod === 'delivery'
-              ? { delivery_address: resolvedDeliveryAddress }
-              : {}),
-            ...(couponCode.trim() ? { coupon_code: couponCode.trim() } : {}),
-            items: entries.map(({ product, quantity }) => ({
-              product_id: Number(product.id),
-              quantity: String(quantity),
-            })),
-          },
+          body,
+          idempotencyKey: orderRequest.current.key,
         },
       )
       setOrder(result.data)
+      orderRequest.current = null
       onComplete()
     } catch (requestError) {
       setError(

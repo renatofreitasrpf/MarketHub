@@ -37,13 +37,13 @@ Run the API test suite with `php artisan test`. The current development setup us
 - `GET /api/v1/stores/{store}/inventory/movements` lists the append-only movement history; requires `inventory.view`.
 - `POST /api/v1/stores/{store}/inventory/{storeProduct}/movements` records a stock movement; requires `inventory.manage`.
 - `PATCH /api/v1/stores/{store}/inventory/{storeProduct}/threshold` updates the low-stock threshold; requires `inventory.manage`.
-- `POST /api/v1/stores/{store}/orders` creates an authenticated customer's online order.
+- `POST /api/v1/stores/{store}/orders` creates an authenticated customer's online order. The optional UUID `Idempotency-Key` header replays the original order for the same key and payload; reusing the key with a different payload returns `409`.
 - `GET /api/v1/orders` lists the authenticated customer's order history; `GET /api/v1/orders/{order}` returns only that customer's order.
 - `GET /api/v1/stores/{store}/orders` lists store orders; `GET /api/v1/stores/{store}/orders/{order}` returns a store-scoped order. Both require `orders.view`.
 - `PATCH /api/v1/stores/{store}/orders/{order}/status` advances or cancels an order; requires `orders.manage`.
 - `GET /api/v1/stores/{store}/cash-register-shifts/current`, `POST /api/v1/stores/{store}/cash-register-shifts`, and `POST /api/v1/stores/{store}/cash-register-shifts/{shift}/close` manage the authenticated cashier's shift; require `pos.operate`.
 - `GET|POST /api/v1/stores/{store}/cash-register-shifts/{shift}/movements` lists or records cash-in/cash-out movements; requires `pos.operate`.
-- `POST /api/v1/stores/{store}/pos/sales` records an in-person sale; requires `pos.operate`.
+- `POST /api/v1/stores/{store}/pos/sales` records an in-person sale; requires `pos.operate`. The optional UUID `Idempotency-Key` header uses the same replay/conflict behavior as online orders.
 - `GET /api/v1/stores/{store}/reports/sales`, `/top-products`, and `/inventory` provide store-scoped operational reports; require `reports.view`.
 - `GET /api/v1/stores/{store}/activity` lists the store-scoped employee activity log; requires `reports.view`.
 
@@ -108,13 +108,13 @@ Execute os testes com `php artisan test`. O ambiente local atual usa SQLite; Pos
 - `GET /api/v1/stores/{store}/inventory/movements` lista o histórico somente de acréscimo; requer `inventory.view`.
 - `POST /api/v1/stores/{store}/inventory/{storeProduct}/movements` registra uma movimentação; requer `inventory.manage`.
 - `PATCH /api/v1/stores/{store}/inventory/{storeProduct}/threshold` atualiza o limite de estoque baixo; requer `inventory.manage`.
-- `POST /api/v1/stores/{store}/orders` cria um pedido online para o cliente autenticado.
+- `POST /api/v1/stores/{store}/orders` cria um pedido online para o cliente autenticado. O cabeÃ§alho UUID opcional `Idempotency-Key` devolve o pedido original para a mesma chave e carga; reutilizar a chave com carga diferente retorna `409`.
 - `GET /api/v1/orders` lista o histórico do cliente autenticado; `GET /api/v1/orders/{order}` retorna somente pedidos pertencentes a ele.
 - `GET /api/v1/stores/{store}/orders` lista pedidos da loja; `GET /api/v1/stores/{store}/orders/{order}` retorna um pedido limitado à loja. Ambos exigem `orders.view`.
 - `PATCH /api/v1/stores/{store}/orders/{order}/status` avança ou cancela um pedido; exige `orders.manage`.
 - `GET /api/v1/stores/{store}/cash-register-shifts/current`, `POST /api/v1/stores/{store}/cash-register-shifts` e `POST /api/v1/stores/{store}/cash-register-shifts/{shift}/close` gerenciam o turno do caixa autenticado; exigem `pos.operate`.
 - `GET|POST /api/v1/stores/{store}/cash-register-shifts/{shift}/movements` lista ou registra suprimentos/sangrias; exige `pos.operate`.
-- `POST /api/v1/stores/{store}/pos/sales` registra uma venda presencial; exige `pos.operate`.
+- `POST /api/v1/stores/{store}/pos/sales` registra uma venda presencial; exige `pos.operate`. O cabeÃ§alho UUID opcional `Idempotency-Key` aplica a mesma semÃ¢ntica de repetiÃ§Ã£o/conflito dos pedidos online.
 - `GET /api/v1/stores/{store}/reports/sales`, `/top-products` e `/inventory` fornecem relatórios operacionais limitados à loja; exigem `reports.view`.
 - `GET /api/v1/stores/{store}/activity` lista a trilha de atividades da loja; exige `reports.view`.
 

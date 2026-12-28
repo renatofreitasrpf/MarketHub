@@ -23,6 +23,7 @@ class PosSaleService
     public function __construct(
         private readonly InventoryService $inventory,
         private readonly ActivityLogService $activity,
+        private readonly IdempotencyService $idempotency,
     ) {}
 
     /**
@@ -34,8 +35,34 @@ class PosSaleService
         array $requestedItems,
         PaymentMethod $paymentMethod,
         ?string $cashReceived,
+        ?string $idempotencyKey = null,
     ): PosSale {
-        return DB::transaction(function () use ($store, $cashier, $requestedItems, $paymentMethod, $cashReceived): PosSale {
+        return DB::transaction(function () use (
+            $store,
+            $cashier,
+            $requestedItems,
+            $paymentMethod,
+            $cashReceived,
+            $idempotencyKey,
+        ): PosSale {
+            if ($idempotencyKey !== null) {
+                $resourceId = $this->idempotency->replayOrReserve(
+                    $store,
+                    $cashier,
+                    'pos_sale',
+                    $idempotencyKey,
+                    [
+                        'payment_method' => $paymentMethod->value,
+                        'cash_received' => $cashReceived,
+                        'items' => $requestedItems,
+                    ],
+                );
+
+                if ($resourceId !== null) {
+                    return PosSale::query()->with('items')->findOrFail($resourceId);
+                }
+            }
+
             /** @var CashRegisterShift|null $shift */
             $shift = CashRegisterShift::query()
                 ->where('store_id', $store->id)
@@ -139,6 +166,16 @@ class PosSaleService
                     'item_count' => count($lines),
                 ],
             );
+
+            if ($idempotencyKey !== null) {
+                $this->idempotency->complete(
+                    $store,
+                    $cashier,
+                    'pos_sale',
+                    $idempotencyKey,
+                    $sale->id,
+                );
+            }
 
             return $sale->load('items');
         });

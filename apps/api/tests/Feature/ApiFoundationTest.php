@@ -21,13 +21,18 @@ class ApiFoundationTest extends TestCase
 
     public function test_cors_preflight_allows_the_local_web_app_to_call_the_api(): void
     {
-        $this->withHeaders([
+        $response = $this->withHeaders([
             'Origin' => 'http://localhost:5173',
             'Access-Control-Request-Method' => 'POST',
-            'Access-Control-Request-Headers' => 'authorization,content-type',
+            'Access-Control-Request-Headers' => 'authorization,content-type,idempotency-key',
         ])
             ->options('/api/v1/auth/login')
             ->assertNoContent()
             ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173');
+
+        $this->assertStringContainsString(
+            'idempotency-key',
+            strtolower((string) $response->headers->get('Access-Control-Allow-Headers')),
+        );
     }
 }

@@ -47,4 +47,24 @@ describe('requestJson', () => {
     })
     expect(clearTimeout).toHaveBeenCalledOnce()
   })
+
+  it('sends an optional idempotency key with a JSON request', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ data: { id: 7 } }), {
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await requestJson('/stores/central/orders', {
+      method: 'POST',
+      body: { items: [] },
+      idempotencyKey: 'd9428888-122b-4e45-a523-9f8d7c4f22be',
+    })
+
+    const [, init] = fetchMock.mock.calls[0] as [RequestInfo | URL, RequestInit]
+    expect(new Headers(init.headers).get('Idempotency-Key')).toBe(
+      'd9428888-122b-4e45-a523-9f8d7c4f22be',
+    )
+  })
 })

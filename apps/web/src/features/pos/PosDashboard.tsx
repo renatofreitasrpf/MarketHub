@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
   LogOut,
@@ -9,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { formatCurrency } from '../../lib/currency'
+import { createIdempotencyKey } from '../../lib/idempotency'
 import {
   defaultStoreSlug,
   requestJson,
@@ -70,6 +71,7 @@ export function PosDashboard({ onBack }: PosDashboardProps) {
   const [notice, setNotice] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
+  const saleRequest = useRef<{ fingerprint: string; key: string } | null>(null)
 
   useEffect(() => {
     if (!session) return
@@ -209,12 +211,22 @@ export function PosDashboard({ onBack }: PosDashboardProps) {
         })),
       }
       if (paymentMethod === 'cash') body.cash_received = cashReceived
+      const fingerprint = JSON.stringify(body)
+      if (saleRequest.current?.fingerprint !== fingerprint) {
+        saleRequest.current = { fingerprint, key: createIdempotencyKey() }
+      }
 
       const response = await requestJson<PosSaleResponse>(
         `/stores/${encodeURIComponent(session.storeSlug)}/pos/sales`,
-        { method: 'POST', token: session.token, body },
+        {
+          method: 'POST',
+          token: session.token,
+          body,
+          idempotencyKey: saleRequest.current.key,
+        },
       )
       setSale(response.data)
+      saleRequest.current = null
       setCart({})
       setCashReceived('')
       setNotice(`Venda ${response.data.receipt_number} registrada.`)

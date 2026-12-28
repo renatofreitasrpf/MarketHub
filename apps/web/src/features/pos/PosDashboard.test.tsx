@@ -11,8 +11,12 @@ function jsonResponse(payload: unknown, status = 200): Response {
   } as Response
 }
 
-function installPosMock(saleError?: { message: string; status: number }) {
+function installPosMock(
+  saleError?: { message: string; status: number },
+  failFirstSale = false,
+) {
   let hasShift = false
+  let saleAttempts = 0
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input))
     const method = init?.method ?? 'GET'
@@ -83,6 +87,8 @@ function installPosMock(saleError?: { message: string; status: number }) {
 
     if (url.pathname.endsWith('/pos/sales') && method === 'POST') {
       if (saleError) return jsonResponse({ message: saleError.message }, saleError.status)
+      const shouldFail = failFirstSale && saleAttempts++ === 0
+      if (shouldFail) return jsonResponse({ message: 'Temporary network error.' }, 503)
       const body = JSON.parse(String(init?.body)) as {
         payment_method: string
         cash_received?: string
@@ -144,6 +150,34 @@ describe('PosDashboard', () => {
 
     expect(await screen.findByText('Venda POS-000073 registrada.')).toBeTruthy()
     expect(screen.getByText('POS-000073')).toBeTruthy()
+  })
+
+  it('reuses the same idempotency key when retrying an uncertain POS sale', async () => {
+    const fetchMock = installPosMock(undefined, true)
+    const user = userEvent.setup()
+    render(<PosDashboard onBack={vi.fn()} />)
+
+    await user.type(screen.getByLabelText('E-mail'), 'caixa@example.test')
+    await user.type(screen.getByLabelText('Senha'), 'password123')
+    await user.click(screen.getByRole('button', { name: 'Entrar no PDV' }))
+    await user.type(await screen.findByLabelText('Dinheiro inicial'), '100.00')
+    await user.click(screen.getByRole('button', { name: 'Abrir' }))
+    await user.click(await screen.findByRole('button', { name: 'Adicionar' }))
+    await user.type(screen.getByLabelText('Valor recebido'), '20.00')
+
+    await user.click(screen.getByRole('button', { name: 'Registrar venda' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Temporary network error')
+    await user.click(screen.getByRole('button', { name: 'Registrar venda' }))
+    expect(await screen.findByText('Venda POS-000073 registrada.')).toBeTruthy()
+
+    const requests = fetchMock.mock.calls.filter(([url, init]) =>
+      String(url).endsWith('/pos/sales') && init?.method === 'POST',
+    )
+    expect(requests).toHaveLength(2)
+    const firstKey = new Headers(requests[0][1]?.headers).get('Idempotency-Key')
+    const retryKey = new Headers(requests[1][1]?.headers).get('Idempotency-Key')
+    expect(firstKey).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
+    expect(retryKey).toBe(firstKey)
   })
 
   it('shows stock conflicts returned by the API without clearing the basket', async () => {
