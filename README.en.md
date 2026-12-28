@@ -6,9 +6,9 @@ AI is used as a supporting tool for planning, implementation, documentation, rev
 
 [Open the live demo](https://renatofreitasrpf.github.io/MarketHub/).
 
-The first release targets one store while keeping the domain ready to support more. Delivery will be incremental: catalog and inventory first, then online orders, followed by a full point of sale and operational reporting.
+The demo covers one store at a time and brings together catalog, inventory, online shopping, order operations, point of sale, and reporting through incremental deliveries.
 
-## Planned stack
+## Technology stack
 
 - **Web:** React, TypeScript, and Tailwind CSS
 - **API:** PHP and Laravel, with Laravel Sanctum for authentication
@@ -46,9 +46,9 @@ To validate, run `npm test`, `npm run lint`, and `npm run build` from `apps/web`
 
 The storefront and store dashboard use the API URL in `VITE_API_BASE_URL`. Customers can register or sign in, choose delivery or pickup, and place orders; the API validates stock and calculates prices and totals. For delivery, checkout can use the saved default address or let the customer enter another address. Checkout demonstrates the `MARKETHUB10` percentage coupon, with a 10% discount and a R$ 50.00 minimum subtotal. Authenticated customers can also update their name and manage a private list of delivery addresses. Payment is simulated and no real charges are made. For GitHub Pages, configure the repository variables `VITE_API_BASE_URL` and `VITE_STORE_SLUG`; on the API, include the site origin in `FRONTEND_ORIGINS`. Tokens stay in browser memory only. Password recovery uses one-time email links; enable it on Render by configuring `FRONTEND_URL` and a real SMTP provider.
 
-## Status
+## What works today
 
-The storefront uses the API catalog; simulated online checkout, customer order history, email password recovery, and the store order queue are available. Password recovery sends links only when a real email provider is configured; production blocks the log mailer so reset tokens cannot be exposed in logs. Staff can filter orders by status, review items and status history, and request transitions allowed by the API; the order queue is separate from the reports dashboard. The operational dashboard also supports stock receipts with movement history. The backend remains the source of truth for authorization and transitions. It uses SQLite locally; the API is running on Render Free + Neon Free and the storefront is published on GitHub Pages.
+The storefront uses the API catalog. Simulated checkout supports delivery or pickup, saved or manual addresses, the `MARKETHUB10` demo coupon, and customer order history. Email password recovery requires a real SMTP provider; the backend blocks log mailers in production to prevent reset links from leaking. Staff can operate the order queue and its transitions, record stock movements, use the POS, and view store-scoped reports. The API is the source of truth for authorization, prices, inventory, and operational rules. Local development uses SQLite; the hosted demo uses Render + Neon, and the frontend is published on GitHub Pages.
 
 ## Deploy the API (Render + Neon)
 

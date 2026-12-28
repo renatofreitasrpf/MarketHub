@@ -17,7 +17,7 @@ php artisan migrate
 php artisan serve
 ```
 
-Run the API test suite with `php artisan test`. The current development setup uses SQLite; MySQL remains the target database for the full local Docker environment and deployment. CORS allows the frontend origins listed in `FRONTEND_ORIGINS`, defaulting to `http://localhost:5173` for local development; set the exact deployed frontend origin on the API host.
+Run the API test suite with `php artisan test`. The current development setup uses SQLite; PostgreSQL is used by the API CI workflow and the hosted Render + Neon demo. CORS allows the frontend origins listed in `FRONTEND_ORIGINS`, defaulting to `http://localhost:5173` for local development; set the exact deployed frontend origin on the API host.
 
 ## API
 
@@ -58,7 +58,7 @@ The access-control seeder defines `administrator`, `manager`, `stockkeeper`, and
 
 Inventory balances are tracked per store offer. The API accepts decimal-string quantities with up to three fractional digits. Receipts and returns increase stock; sales and waste reduce it; adjustments may increase or reduce it. Adjustments and waste require a reason, all API movements record the authenticated actor, and attempts to reduce stock below zero return HTTP 409. Inventory responses and movement history are restricted to the requested store.
 
-Checkout accepts `fulfillment_method` (`delivery` or `pickup`) and `items` containing product IDs and decimal-string quantities. Delivery requires an address, which is saved as an order snapshot. Product prices always come from the selected store's active offer; client-supplied prices and totals are rejected. Each item total is rounded half-up to cents before summing, using quantities with up to three decimal places. Payment is simulated and approved automatically, the delivery fee is zero, and stock movements are recorded in the same transaction as the confirmed order. Coupons and real payment processing are not part of this MVP.
+Checkout accepts `fulfillment_method` (`delivery` or `pickup`) and `items` containing product IDs and decimal-string quantities. Delivery requires an address, which is saved as an order snapshot. Product prices always come from the selected store's active offer; client-supplied prices and totals are rejected. Each item total is rounded half-up to cents before summing, using quantities with up to three decimal places. The seeded `MARKETHUB10` coupon applies a server-validated 10% discount to eligible orders. Payment is simulated and approved automatically, the delivery fee is zero, and stock movements are recorded in the same transaction as the confirmed order. Real payment processing is out of scope for the demo.
 
 Store order queues default to open orders (`confirmed`, `preparing`, `ready`) and accept `status` and `per_page` filters. The permitted transitions are `confirmed` to `preparing` or `cancelled`, `preparing` to `ready`, and `ready` to `completed`. Cancelling is allowed only before preparation; it restores stock and marks the simulated payment as refunded in the same transaction. Each transition is stored in an append-only status history and returned to the customer for order tracking.
 
@@ -85,7 +85,7 @@ php artisan migrate
 php artisan serve
 ```
 
-Execute os testes com `php artisan test`. O ambiente local atual usa SQLite; MySQL continua sendo o banco alvo para o ambiente Docker completo e a publicação. O CORS permite as origens do frontend definidas em `FRONTEND_ORIGINS`, com padrão `http://localhost:5173` no desenvolvimento; configure a origem exata do frontend publicado no servidor da API.
+Execute os testes com `php artisan test`. O ambiente local atual usa SQLite; PostgreSQL é usado pelo workflow de CI da API e pela demonstração hospedada no Render + Neon. O CORS permite as origens do frontend definidas em `FRONTEND_ORIGINS`, com padrão `http://localhost:5173` no desenvolvimento; configure a origem exata do frontend publicado no servidor da API.
 
 ### API
 
@@ -126,7 +126,7 @@ O seeder de controle de acesso define os papéis `administrator`, `manager`, `st
 
 O saldo é controlado por oferta da loja. A API recebe quantidades em strings decimais com até três casas; recebimentos e devoluções aumentam o saldo, vendas e perdas diminuem, e ajustes podem aumentar ou diminuir. Ajustes e perdas exigem justificativa, todas as movimentações feitas pela API registram o ator autenticado e tentativas de deixar o estoque negativo retornam HTTP 409. Saldos e histórico são limitados à loja solicitada.
 
-O checkout recebe `fulfillment_method` (`delivery` ou `pickup`) e `items` com IDs de produtos e quantidades em strings decimais. A entrega exige um endereço, salvo como snapshot no pedido. Os preços são sempre obtidos da oferta ativa da loja; preços e totais enviados pelo cliente são rejeitados. O total de cada item é arredondado para centavos com regra half-up antes da soma, aceitando quantidades com até três casas decimais. O pagamento é simulado e aprovado automaticamente, a taxa de entrega é zero e as movimentações de estoque são registradas na mesma transação que confirma o pedido. Cupons e processamento real de pagamentos não fazem parte deste MVP.
+O checkout recebe `fulfillment_method` (`delivery` ou `pickup`) e `items` com IDs de produtos e quantidades em strings decimais. A entrega exige um endereço, salvo como snapshot no pedido. Os preços são sempre obtidos da oferta ativa da loja; preços e totais enviados pelo cliente são rejeitados. O total de cada item é arredondado para centavos com regra half-up antes da soma, aceitando quantidades com até três casas decimais. O cupom semeado `MARKETHUB10` aplica desconto de 10% validado no servidor a pedidos elegíveis. O pagamento é simulado e aprovado automaticamente, a taxa de entrega é zero e as movimentações de estoque são registradas na mesma transação que confirma o pedido. Processamento real de pagamentos está fora do escopo da demonstração.
 
 A fila de pedidos da loja mostra por padrão os pedidos abertos (`confirmed`, `preparing`, `ready`) e aceita filtros `status` e `per_page`. As transições permitidas são `confirmed` para `preparing` ou `cancelled`, `preparing` para `ready` e `ready` para `completed`. O cancelamento só é permitido antes da preparação; ele devolve o estoque e marca o pagamento simulado como reembolsado na mesma transação. Cada mudança é salva em um histórico append-only e retornada ao cliente para acompanhar o pedido.
 

@@ -8,9 +8,9 @@ A IA é usada como ferramenta de apoio no planejamento, implementação, documen
 
 [Acessar demonstração](https://renatofreitasrpf.github.io/MarketHub/).
 
-A primeira versão atenderá uma loja, mas o domínio será preparado para suportar outras. A entrega será incremental: catálogo e estoque primeiro, depois pedidos online, PDV completo e relatórios operacionais.
+A demonstração cobre uma loja por vez e reúne catálogo, estoque, compras online, operação de pedidos, PDV e relatórios em entregas incrementais.
 
-## Tecnologias previstas
+## Tecnologias
 
 - **Web:** React, TypeScript e Tailwind CSS
 - **API:** PHP e Laravel, com Laravel Sanctum para autenticação
@@ -48,9 +48,9 @@ Para validar, execute `npm test`, `npm run lint` e `npm run build` em `apps/web`
 
 A vitrine e o painel da loja usam a URL configurada em `VITE_API_BASE_URL`. Clientes podem criar conta ou entrar, escolher entrega ou retirada e confirmar pedidos; a API valida estoque e calcula os preços e o total. Para entrega, o checkout pode usar o endereço padrão salvo ou permitir digitar outro endereço. O checkout demonstra o cupom percentual `MARKETHUB10`, com 10% de desconto e subtotal mínimo de R$ 50,00. Clientes autenticados também podem atualizar o nome e cadastrar uma agenda privada de endereços de entrega. O pagamento é simulado, sem cobrança real. Para o GitHub Pages, configure as variáveis de repositório `VITE_API_BASE_URL` e `VITE_STORE_SLUG`; na API, inclua a origem do site em `FRONTEND_ORIGINS`. Os tokens ficam somente na memória do navegador. A recuperação de senha usa links de uso único por e-mail; para habilitá-la no Render, configure `FRONTEND_URL` e um provedor SMTP real.
 
-## Status
+## O que já funciona
 
-A vitrine usa o catálogo da API; o checkout online simulado, o histórico de pedidos do cliente, a recuperação de senha por e-mail e a fila operacional da loja estão disponíveis. A recuperação só envia links quando um provedor de e-mail real está configurado; em produção, o sistema bloqueia o mailer de log para não expor tokens nos logs. Funcionários podem filtrar pedidos por status, consultar itens e histórico, e solicitar transições permitidas pela API; o dashboard de pedidos funciona separadamente dos relatórios. O painel operacional também permite registrar entradas de estoque com histórico de movimentações. O backend mantém autorização e transições como fonte de verdade. O backend usa SQLite localmente; a API está no Render Free + Neon Free e a vitrine está publicada no GitHub Pages.
+A vitrine usa o catálogo da API. O checkout simulado oferece entrega ou retirada, endereço salvo ou manual, o cupom de demonstração `MARKETHUB10` e histórico de pedidos. A recuperação de senha por e-mail depende de um provedor SMTP real; o backend bloqueia mailers de log em produção para evitar expor links de redefinição. Funcionários podem operar a fila e suas transições, registrar movimentações de estoque, usar o PDV e consultar relatórios limitados à loja. A API é a fonte de verdade para autorização, preços, estoque e regras de operação. O desenvolvimento local usa SQLite; a demonstração hospedada usa Render + Neon e o frontend está no GitHub Pages.
 
 ## Publicar a API (Render + Neon)
 
