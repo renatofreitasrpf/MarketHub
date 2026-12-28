@@ -61,5 +61,5 @@ Registrar commit, versões efetivas, comando, código de saída, resumo e ambien
 
 - A reprodução na demo publicada encontrou overflow horizontal com janela de 320 px e scrollbar clássica de 15 px: a área útil era 305 px, mas `html`/`body` mantinham largura mínima global de 320 px.
 - PR #71 removeu o mínimo global e ampliou a regressão de checkout para larguras CSS de 305, 320, 360, 390 e 768 px, verificando que a largura do documento não exceda a área útil.
-- Após o merge `6e6e023`, o deploy Pages #80 passou; a regressão pós-deploy #28 (`52381547029`) passou 21/21 em 1m53s nos motores Chromium, Firefox e WebKit.
+- Após o merge `6e6e023`, o deploy Pages run 80 passou; a regressão pós-deploy run 28 (`52381547029`) passou 21/21 em 1m53s nos motores Chromium, Firefox e WebKit.
 - A cobertura é limitada à jornada anônima do checkout. Não representa auditoria de overflow de todas as views nem valida checkout autenticado.
