@@ -60,13 +60,7 @@ jobs:
         run: composer install --no-interaction --prefer-dist
 
       - name: Check PHP formatting
-        run: >-
-          php vendor/bin/pint --test
-          app/Console/Commands/CreateAdministratorCommand.php
-          database/migrations/2026_12_22_000000_add_non_negative_checks_for_postgresql.php
-          database/migrations/2026_12_28_000000_enforce_one_default_address_per_customer.php
-          tests/Feature/AuthTest.php
-          tests/Feature/PostgresSchemaConstraintsTest.php
+        run: php vendor/bin/pint --test
 
       - name: Run API tests
         run: php artisan test --compact
