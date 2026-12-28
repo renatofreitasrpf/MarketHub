@@ -13,7 +13,7 @@ Existem 13 arquivos Feature e 2 Unit PHP; a Web tem 9 arquivos Vitest/Testing Li
 ## Lacunas e foco
 
 - E2E pós-deploy é deliberado: o workflow valida a demo após publicação da branch principal, preservando a origem CORS permitida e a API real.
-- Cobertura E2E atual inclui catálogo real, sacola, link de salto, transição teclado vitrine/painel com foco, campos de acesso nomeados, busca/overflow em seis larguras e verificação de contraste de texto em fundos sólidos; login/checkout/POS exigem contas e dados de teste isolados ainda não disponíveis. O cálculo de contraste não cobre fundos com imagem/gradiente nem equivale a uma auditoria WCAG completa.
+- Cobertura E2E atual inclui catálogo real, sacola, entrada anônima no checkout e retorno preservando itens, link de salto, transição teclado vitrine/painel com foco, campos de acesso nomeados, busca/overflow em seis larguras e verificação de contraste de texto em fundos sólidos. Login autenticado, checkout confirmado e POS exigem contas e dados de teste isolados ainda não disponíveis. O cálculo de contraste não cobre fundos com imagem/gradiente nem equivale a uma auditoria WCAG completa.
 - A execução local contra a versão publicada anterior à correção encontrou retorno de foco inconsistente no WebKit; após a correção, o workflow pós-deploy confirmou os seis casos cross-browser em 2026-12-28. Repetir após mudanças de UI relevantes.
 - Manter cobertura de autorização negativa, isolamento por usuário/loja, estoque insuficiente, arredondamento de dinheiro, rollback e constraints PostgreSQL.
 - Validar migrations em banco PostgreSQL descartável, sem apontar testes para produção.
@@ -50,3 +50,9 @@ Registrar commit, versões efetivas, comando, código de saída, resumo e ambien
 - PR #67 adicionou verificação E2E dos campos Loja, E-mail e Senha da tela não autenticada do painel em 320, 360, 390, 768, 1280 e 2560 px. O teste confirma visibilidade, limites horizontais de cada campo e ausência de overflow horizontal do documento.
 - A jornada foi reproduzida manualmente na demo publicada nos seis breakpoints. Após o merge `7233883` e deploy Pages #76, a regressão pós-deploy #24 (`52366780552`) passou 18/18 em 48,2 s nos três motores configurados.
 - O resultado cobre somente esse estado da tela do painel; não atesta outras views, autenticação ou conformidade WCAG.
+
+## Entrada anônima no checkout — 2026-12-28
+
+- PR #69 adicionou regressão E2E para o visitante abrir o checkout a partir da sacola, confirmar que a tela pede acesso à conta e que a ação de confirmar pedido não está disponível sem autenticação, e voltar à sacola sem perder o produto.
+- Após o merge `a9a7d74` e deploy Pages #78, a regressão pós-deploy #26 (`52379736147`) passou 21/21 em 55,0 s em Chromium, Firefox e WebKit.
+- O cenário não envia pedido nem usa credenciais; valida apenas a barreira e o retorno da jornada anônima. Não comprova login, validação de endereço, estoque, pagamento ou confirmação autenticada.
