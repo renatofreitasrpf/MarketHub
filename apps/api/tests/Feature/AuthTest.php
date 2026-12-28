@@ -128,6 +128,13 @@ class AuthTest extends TestCase
         ]);
     }
 
+    public function test_unauthenticated_api_requests_without_accept_header_return_json(): void
+    {
+        $this->get('/api/v1/auth/addresses')
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Unauthenticated.');
+    }
+
     public function test_customer_can_partially_update_an_address_without_clearing_its_default(): void
     {
         $customer = User::factory()->create();
