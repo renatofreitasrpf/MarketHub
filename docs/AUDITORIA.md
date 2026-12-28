@@ -117,6 +117,14 @@ Cada item contém evidência, arquivos, impacto, dependências, proposta, aceite
 - **Solução:** manter limitações visíveis e vincular release a checks reproduzíveis.
 - **Aceite/testes:** texto de lançamento distingue demo de produção; checklist não marca item não testado como concluído.
 
+### AUD-08 — Restauração de foco da sacola e limites em viewport (P2, correção validada localmente)
+
+- **Evidência:** o teste E2E com a versão publicada anterior à correção perdeu o foco de volta ao botão que abre a sacola no WebKit.
+- **Causa tratada:** o foco era restaurado no cleanup do drawer, antes de o React concluir a remoção do diálogo. A restauração agora é repetida no próximo frame após `onClose`, usando uma referência estável ao botão de abertura.
+- **Arquivos:** `apps/web/src/App.tsx`, `apps/web/e2e/storefront.spec.ts`.
+- **Validação local:** Node 22.24.0/npm 10.9.9; lint, build e 62 testes unitários passaram. A suíte Playwright completa passou 12/12 em Chromium, Firefox e WebKit contra a API real por proxy local. A sacola também foi verificada em 320, 360, 390, 768, 1280 e 2560 px; o teste de busca compara a largura do documento com `documentElement.clientWidth` para não mascarar overflow com a largura incluindo scrollbar.
+- **Limites:** o proxy foi somente configuração temporária local de validação e não foi mantido no produto. O Playwright padrão continua validando a origem publicada no workflow pós-deploy. Isso não substitui auditoria visual/manual das demais telas.
+
 ## Riscos e não conclusões
 
 - Não foi feito scan certificado de segredo/histórico, pentest, threat modeling formal nem auditoria de ambiente remoto. A presença de `.env.example` e ausência de `.env` rastreado não provam que nenhum segredo já tenha sido exposto.
