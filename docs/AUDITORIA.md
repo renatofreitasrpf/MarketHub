@@ -123,6 +123,7 @@ Cada item contém evidência, arquivos, impacto, dependências, proposta, aceite
 - **Causa tratada:** o foco era restaurado no cleanup do drawer, antes de o React concluir a remoção do diálogo. A restauração agora é repetida no próximo frame após `onClose`, usando uma referência estável ao botão de abertura.
 - **Arquivos:** `apps/web/src/App.tsx`, `apps/web/e2e/storefront.spec.ts`.
 - **Validação local:** Node 22.24.0/npm 10.9.9; lint, build e 62 testes unitários passaram. A suíte Playwright completa passou 12/12 em Chromium, Firefox e WebKit contra a API real por proxy local. A sacola também foi verificada em 320, 360, 390, 768, 1280 e 2560 px; o teste de busca compara a largura do documento com `documentElement.clientWidth` para não mascarar overflow com a largura incluindo scrollbar.
+- **Pós-deploy:** PR #62 foi mesclado em `c241110`; deploy `52360857597` concluiu com sucesso e o workflow `Web browser regression` #20 (`52360993257`) passou 12/12 em 39 s contra a origem publicada nos três navegadores.
 - **Limites:** o proxy foi somente configuração temporária local de validação e não foi mantido no produto. O Playwright padrão continua validando a origem publicada no workflow pós-deploy. Isso não substitui auditoria visual/manual das demais telas.
 
 ## Riscos e não conclusões
