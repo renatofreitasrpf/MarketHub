@@ -355,7 +355,7 @@ function App() {
               <span className="block text-xl font-bold tracking-tight">
                 Market<span className="text-[#4d8c5f]">Hub</span>
               </span>
-              <span className="block text-[10px] font-semibold tracking-[0.16em] text-[#78877c]">
+              <span className="block text-[10px] font-semibold tracking-[0.16em] text-[#58695c]">
                 MERCADO DO SEU BAIRRO
               </span>
             </span>
@@ -364,7 +364,7 @@ function App() {
           <div className="hidden shrink-0 items-center gap-2 rounded-xl border border-[#e7ebe4] px-3 py-2.5 lg:flex">
             <MapPin aria-hidden="true" className="text-[#4d8c5f]" size={18} />
             <span>
-              <span className="block text-[10px] font-medium text-[#78877c]">
+              <span className="block text-[10px] font-medium text-[#58695c]">
                 Receba ou retire
               </span>
               <span className="block text-sm font-semibold">Escolha no checkout</span>
@@ -446,7 +446,7 @@ function App() {
             PDV
           </button>
           <span className="hidden text-[#d3dbd3] sm:inline">|</span>
-          <span className="hidden items-center gap-2 text-[#78877c] sm:inline-flex">
+          <span className="hidden items-center gap-2 text-[#58695c] sm:inline-flex">
             <Store aria-hidden="true" size={16} />
             Loja de demonstração
           </span>
@@ -536,7 +536,7 @@ function App() {
             </span>
             <span>
               <span className="block text-sm font-semibold">Receba em casa</span>
-              <span className="mt-0.5 block text-xs text-[#78877c]">
+              <span className="mt-0.5 block text-xs text-[#58695c]">
                 Escolha o melhor horário
               </span>
             </span>
@@ -549,7 +549,7 @@ function App() {
               <span className="block text-sm font-semibold">
                 Retire na loja
               </span>
-              <span className="mt-0.5 block text-xs text-[#78877c]">
+              <span className="mt-0.5 block text-xs text-[#58695c]">
                 Seu pedido pronto para buscar
               </span>
             </span>
@@ -562,7 +562,7 @@ function App() {
               <span className="block text-sm font-semibold">
                 No seu tempo
               </span>
-              <span className="mt-0.5 block text-xs text-[#78877c]">
+              <span className="mt-0.5 block text-xs text-[#58695c]">
                 Compre quando quiser
               </span>
             </span>
@@ -572,17 +572,17 @@ function App() {
         <section className="pt-5" id="produtos">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#4d8c5f]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#376d47]">
                 Escolhas fresquinhas
               </p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
                 Um pouco do que você ama
               </h2>
-              <p className="mt-2 text-sm text-[#78877c]">
+              <p className="mt-2 text-sm text-[#58695c]">
                 Qualidade para a sua mesa, todos os dias.
               </p>
             </div>
-            <span className="text-sm text-[#78877c]">
+            <span className="text-sm text-[#58695c]">
               {productCount}{' '}
               {productCount === 1 ? 'produto' : 'produtos'}
             </span>
@@ -659,7 +659,7 @@ function App() {
                   ? 'Os produtos estão indisponíveis no momento.'
                   : 'Não encontramos esse produto.'}
               </p>
-              <p className="mt-2 text-sm text-[#78877c]">
+              <p className="mt-2 text-sm text-[#58695c]">
                 {catalogError
                   ? 'Verifique a conexão com a API e tente novamente.'
                   : 'Tente outro nome ou escolha uma categoria diferente.'}
@@ -699,7 +699,7 @@ function App() {
               >
                 Anterior
               </button>
-              <span className="text-sm text-[#78877c]">
+              <span className="text-sm text-[#58695c]">
                 Página {currentPage} de {lastPage}
               </span>
               <button
@@ -716,7 +716,7 @@ function App() {
       </main>
 
       <footer className="border-t border-[#e2e8e1] bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-[#78877c] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-[#58695c] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <span className="font-semibold text-[#285c45]">MarketHub</span>
           <span>Um mercado mais perto da sua rotina. Demonstração sem cobranças reais.</span>
         </div>

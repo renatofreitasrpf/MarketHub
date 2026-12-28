@@ -287,7 +287,7 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
             <p className="text-xl font-bold tracking-tight">
               Market<span className="text-[#4d8c5f]">Hub</span>
             </p>
-            <p className="text-[10px] font-semibold tracking-[0.16em] text-[#78877c]">
+            <p className="text-[10px] font-semibold tracking-[0.16em] text-[#58695c]">
               MEUS PEDIDOS
             </p>
           </div>
@@ -328,13 +328,13 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6" id="main-content" tabIndex={-1}>
         <div className="mb-7">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#4d8c5f]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#376d47]">
             Área do cliente
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
             Meus pedidos
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#78877c]">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#58695c]">
             Consulte o histórico e acompanhe cada etapa dos seus pedidos.
           </p>
         </div>
@@ -352,7 +352,7 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
           <section className="mb-6 rounded-3xl border border-[#e7ebe4] bg-white p-6 shadow-sm">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#4d8c5f]">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#376d47]">
                   Dados da conta
                 </p>
                 <h2 className="mt-2 text-xl font-semibold">Meu perfil e endereços</h2>
@@ -464,7 +464,7 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
             </div>
 
             {isLoadingProfile ? (
-              <p aria-live="polite" className="mt-5 text-sm text-[#78877c]">
+              <p aria-live="polite" className="mt-5 text-sm text-[#58695c]">
                 Atualizando sua conta...
               </p>
             ) : addresses.length > 0 ? (
@@ -494,7 +494,7 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
                 ))}
               </ul>
             ) : (
-              <p className="mt-6 text-sm text-[#78877c]">Nenhum endereço cadastrado.</p>
+              <p className="mt-6 text-sm text-[#58695c]">Nenhum endereço cadastrado.</p>
             )}
           </section>
         )}
@@ -514,7 +514,7 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
                   </span>
                   <div>
                     <h2 className="text-lg font-semibold">Entre para ver seus pedidos</h2>
-                    <p className="mt-1 text-sm leading-5 text-[#78877c]">
+                    <p className="mt-1 text-sm leading-5 text-[#58695c]">
                       Use o e-mail e a senha da sua conta de cliente.
                     </p>
                   </div>
@@ -569,7 +569,7 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
         ) : (
           <section aria-label="Histórico de pedidos">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <p className="text-sm text-[#78877c]">
+              <p className="text-sm text-[#58695c]">
                 {totalOrders} {totalOrders === 1 ? 'pedido' : 'pedidos'}
               </p>
               <button
@@ -588,7 +588,7 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
             </div>
 
             {isLoading ? (
-              <p aria-live="polite" className="rounded-2xl bg-white py-12 text-center text-sm text-[#78877c]">
+              <p aria-live="polite" className="rounded-2xl bg-white py-12 text-center text-sm text-[#58695c]">
                 Carregando seus pedidos…
               </p>
             ) : error ? null : orders.length > 0 ? (
@@ -616,7 +616,7 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
                             {statusLabel(order.status)}
                           </span>
                         </div>
-                        <p className="mt-1 text-sm text-[#78877c]">
+                        <p className="mt-1 text-sm text-[#58695c]">
                           {dateLabel(order.created_at)} ·{' '}
                           {order.fulfillment_method === 'delivery'
                             ? 'Entrega'
@@ -634,7 +634,7 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
                       </summary>
                       <div className="mt-4 grid gap-5 md:grid-cols-2">
                         <div>
-                          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#78877c]">
+                          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#58695c]">
                             Itens
                           </h3>
                           <ul className="mt-2 divide-y divide-[#eef1eb]">
@@ -657,11 +657,11 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
                           </ul>
                           {order.fulfillment_method === 'delivery' &&
                             order.delivery_address && (
-                              <p className="mt-3 text-xs leading-5 text-[#78877c]">
+                              <p className="mt-3 text-xs leading-5 text-[#58695c]">
                                 Entrega em: {order.delivery_address}
                               </p>
                             )}
-                          <p className="mt-3 text-xs text-[#78877c]">
+                          <p className="mt-3 text-xs text-[#58695c]">
                             Pagamento:{' '}
                             {order.payment_method === 'simulated'
                               ? 'simulado'
@@ -676,7 +676,7 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
                           )}
                         </div>
                         <div>
-                          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#78877c]">
+                          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#58695c]">
                             Andamento
                           </h3>
                           {order.status_history.length > 0 ? (
@@ -718,7 +718,7 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
               <div className="rounded-2xl border border-dashed border-[#cbd8cc] bg-white px-6 py-12 text-center">
                 <Truck aria-hidden="true" className="mx-auto text-[#4d8c5f]" size={28} />
                 <p className="mt-3 font-semibold">Você ainda não fez pedidos.</p>
-                <p className="mt-2 text-sm text-[#78877c]">
+                <p className="mt-2 text-sm text-[#58695c]">
                   Seus pedidos aparecerão aqui depois da confirmação.
                 </p>
               </div>
@@ -737,7 +737,7 @@ export function CustomerOrders({ onBack }: CustomerOrdersProps) {
                 >
                   Anterior
                 </button>
-                <span className="text-sm text-[#78877c]">
+                <span className="text-sm text-[#58695c]">
                   Página {page} de {lastPage}
                 </span>
                 <button

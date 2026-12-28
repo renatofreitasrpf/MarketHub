@@ -60,7 +60,7 @@ export function PasswordRecoveryForm({
           <h2 className="text-lg font-semibold" id="password-recovery-heading">
             Recuperar senha
           </h2>
-          <p className="mt-1 text-sm leading-5 text-[#78877c]">
+          <p className="mt-1 text-sm leading-5 text-[#58695c]">
             Informe seu e-mail. Se houver uma conta, enviaremos um link para redefinir a senha.
           </p>
         </div>
@@ -203,7 +203,7 @@ export function PasswordResetPage({
         ) : (
           <>
             <h1 className="text-2xl font-semibold">Redefinir sua senha</h1>
-            <p className="mt-2 text-sm leading-6 text-[#78877c]">
+            <p className="mt-2 text-sm leading-6 text-[#58695c]">
               Escolha uma nova senha com pelo menos 12 caracteres.
             </p>
 

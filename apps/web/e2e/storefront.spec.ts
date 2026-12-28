@@ -65,3 +65,82 @@ test('searches the live catalog without horizontal overflow across viewport widt
   }
 })
 
+test('visible storefront text meets WCAG AA contrast on solid backgrounds', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('.')
+  await expect(
+    page
+      .getByRole('heading', { name: 'Banana prata' })
+      .or(page.getByText('Os produtos estão indisponíveis no momento.')),
+  ).toBeVisible({ timeout: 90_000 })
+
+  for (const width of [320, 360, 390, 768, 1280, 2560]) {
+    await page.setViewportSize({ width, height: 900 })
+
+    const failures = await page.evaluate(() => {
+      const parseColor = (value: string): [number, number, number] | null => {
+        const match = value.match(/rgba?\(([^)]+)\)/)
+        if (!match) return null
+
+        const channels = match[1].split(',').map((channel) => channel.trim())
+        if (channels[3] && Number(channels[3]) < 0.99) return null
+
+        return channels.slice(0, 3).map((channel) =>
+          channel.endsWith('%') ? Number.parseFloat(channel) * 2.55 : Number.parseFloat(channel),
+        ) as [number, number, number]
+      }
+
+      const luminance = ([red, green, blue]: [number, number, number]) => {
+        const linear = [red, green, blue].map((channel) => {
+          const value = channel / 255
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+        })
+        return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722
+      }
+
+      return [...document.querySelectorAll('h1,h2,h3,p,a,button,label,small,span')]
+        .filter((element) => {
+          const style = window.getComputedStyle(element)
+          const bounds = element.getBoundingClientRect()
+          return (
+            element.textContent?.trim() &&
+            bounds.width > 0 &&
+            bounds.height > 0 &&
+            style.display !== 'none' &&
+            style.visibility !== 'hidden'
+          )
+        })
+        .flatMap((element) => {
+          const style = window.getComputedStyle(element)
+          const text = element.textContent?.trim() ?? ''
+          const foreground = parseColor(style.color)
+          let background: [number, number, number] | null = null
+
+          for (let ancestor: Element | null = element; ancestor; ancestor = ancestor.parentElement) {
+            const ancestorStyle = window.getComputedStyle(ancestor)
+            if (ancestorStyle.backgroundImage !== 'none') return []
+            background = parseColor(ancestorStyle.backgroundColor)
+            if (background) break
+          }
+
+          if (!foreground || !background || text === '|') return []
+
+          const foregroundLuminance = luminance(foreground)
+          const backgroundLuminance = luminance(background)
+          const ratio =
+            (Math.max(foregroundLuminance, backgroundLuminance) + 0.05) /
+            (Math.min(foregroundLuminance, backgroundLuminance) + 0.05)
+          const isLargeText =
+            Number.parseFloat(style.fontSize) >= 24 ||
+            (Number.parseFloat(style.fontSize) >= 18.67 && Number(style.fontWeight) >= 700)
+
+          return ratio < (isLargeText ? 3 : 4.5)
+            ? [{ text: text.replace(/\s+/g, ' ').slice(0, 80), ratio }]
+            : []
+        })
+    })
+
+    expect(failures, `visible solid-background text should meet WCAG AA at ${width}px`).toEqual([])
+  }
+})
+
