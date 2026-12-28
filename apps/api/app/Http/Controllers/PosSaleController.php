@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PaymentMethod;
+use App\Exceptions\IdempotencyKeyConflictException;
 use App\Exceptions\InsufficientCashTenderException;
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\OpenCashRegisterShiftRequiredException;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Services\PosSaleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,6 +50,10 @@ class PosSaleController extends Controller
             'change_due' => ['prohibited'],
             'receipt_number' => ['prohibited'],
         ]);
+        $idempotencyKey = Validator::make(
+            ['idempotency_key' => $request->header('Idempotency-Key')],
+            ['idempotency_key' => ['nullable', 'uuid']],
+        )->validate()['idempotency_key'] ?? null;
 
         $cashier = $request->user();
         abort_unless($cashier instanceof User, Response::HTTP_UNAUTHORIZED);
@@ -59,7 +65,13 @@ class PosSaleController extends Controller
                 $validated['items'],
                 PaymentMethod::from($validated['payment_method']),
                 $validated['cash_received'] ?? null,
+                $idempotencyKey,
             );
+        } catch (IdempotencyKeyConflictException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+                'code' => 'idempotency_key_conflict',
+            ], Response::HTTP_CONFLICT);
         } catch (UnavailablePosProductException $exception) {
             return response()->json([
                 'message' => 'A product is no longer available at this store.',

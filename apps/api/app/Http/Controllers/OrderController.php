@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\FulfillmentMethod;
+use App\Exceptions\IdempotencyKeyConflictException;
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\UnavailableOrderProductException;
 use App\Exceptions\UnavailableOrderStoreException;
@@ -12,6 +13,7 @@ use App\Models\Store;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
@@ -54,6 +56,10 @@ class OrderController extends Controller
             'payment_status' => ['prohibited'],
             'status' => ['prohibited'],
         ]);
+        $idempotencyKey = Validator::make(
+            ['idempotency_key' => $request->header('Idempotency-Key')],
+            ['idempotency_key' => ['nullable', 'uuid']],
+        )->validate()['idempotency_key'] ?? null;
 
         try {
             $order = $orders->placeOrder(
@@ -63,7 +69,13 @@ class OrderController extends Controller
                 $validated['delivery_address'] ?? null,
                 $validated['items'],
                 $validated['coupon_code'] ?? null,
+                $idempotencyKey,
             );
+        } catch (IdempotencyKeyConflictException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+                'code' => 'idempotency_key_conflict',
+            ], 409);
         } catch (UnavailableOrderProductException $exception) {
             return response()->json([
                 'message' => 'A product is no longer available at this store.',

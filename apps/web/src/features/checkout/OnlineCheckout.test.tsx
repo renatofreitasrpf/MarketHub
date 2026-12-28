@@ -24,7 +24,9 @@ const entries: CartEntry[] = [
 function installCheckoutMock(
   failOrder = false,
   addresses: CustomerAddress[] = [],
+  failFirstOrder = false,
 ) {
+  let orderAttempts = 0
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input))
     if (url.pathname.endsWith('/auth/login') || url.pathname.endsWith('/auth/register')) {
@@ -48,13 +50,14 @@ function installCheckoutMock(
     }
 
     if (url.pathname.endsWith('/orders')) {
+      const shouldFail = failOrder || (failFirstOrder && orderAttempts++ === 0)
       const requestBody = JSON.parse(String(init?.body)) as {
         coupon_code?: string
         fulfillment_method?: 'delivery' | 'pickup'
       }
       return {
         json: async () =>
-          failOrder
+          shouldFail
             ? { message: 'There is not enough stock to complete this order.' }
             : {
                 data: {
@@ -73,8 +76,8 @@ function installCheckoutMock(
                   total: requestBody.coupon_code ? '12.58' : '13.98',
                 },
               },
-        ok: !failOrder,
-        status: failOrder ? 409 : 201,
+        ok: !shouldFail,
+        status: shouldFail ? 409 : 201,
       } as Response
     }
 
@@ -131,6 +134,34 @@ describe('online checkout', () => {
     })
     expect(body).not.toHaveProperty('price')
     expect(body).not.toHaveProperty('total')
+  })
+
+  it('reuses the same idempotency key when retrying an uncertain checkout request', async () => {
+    const user = userEvent.setup()
+    const fetchMock = installCheckoutMock(false, [], true)
+    render(
+      <OnlineCheckout
+        entries={entries}
+        onBack={vi.fn()}
+        onComplete={vi.fn()}
+        onContinueShopping={vi.fn()}
+      />,
+    )
+
+    await login(user)
+    await user.click(screen.getByRole('button', { name: 'Confirmar pedido' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('not enough stock')
+    await user.click(screen.getByRole('button', { name: 'Confirmar pedido' }))
+    expect(await screen.findByRole('heading', { name: /Obrigado, Cliente Teste/ })).toBeVisible()
+
+    const requests = fetchMock.mock.calls.filter(([url]) =>
+      String(url).endsWith('/stores/mercado-central/orders'),
+    )
+    expect(requests).toHaveLength(2)
+    const firstKey = new Headers(requests[0][1]?.headers).get('Idempotency-Key')
+    const retryKey = new Headers(requests[1][1]?.headers).get('Idempotency-Key')
+    expect(firstKey).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
+    expect(retryKey).toBe(firstKey)
   })
 
   it('registers a customer and sends the delivery address', async () => {
