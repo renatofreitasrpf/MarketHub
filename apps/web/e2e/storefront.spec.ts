@@ -94,6 +94,42 @@ test('keyboard navigation into and out of the store dashboard keeps focus discov
   await expect(page.locator('#main-content')).toBeFocused({ timeout: 5_000 })
 })
 
+test('store dashboard sign-in stays within the viewport across supported widths', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('.')
+
+  await page.getByRole('button', { name: 'Abrir painel da loja' }).click()
+  await expect(page.getByRole('heading', { name: 'Painel da loja' })).toBeVisible()
+
+  const storeField = page.getByRole('textbox', { name: 'Loja' })
+  const emailField = page.getByRole('textbox', { name: 'E-mail' })
+  const passwordField = page.getByLabel('Senha')
+
+  for (const width of [320, 360, 390, 768, 1280, 2560]) {
+    await page.setViewportSize({ width, height: 900 })
+
+    for (const field of [storeField, emailField, passwordField]) {
+      await expect(field).toBeVisible()
+      const bounds = await field.boundingBox()
+      expect(bounds, `dashboard field should render at ${width}px`).not.toBeNull()
+      if (!bounds) continue
+
+      expect(bounds.x, `dashboard field should stay onscreen at ${width}px`).toBeGreaterThanOrEqual(0)
+      expect(bounds.x + bounds.width, `dashboard field should stay onscreen at ${width}px`).toBeLessThanOrEqual(width)
+    }
+
+    const dimensions = await page.evaluate(() => ({
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: window.innerWidth,
+    }))
+
+    expect(
+      dimensions.documentWidth,
+      `dashboard should not overflow horizontally at ${width}px`,
+    ).toBeLessThanOrEqual(dimensions.viewportWidth)
+  }
+})
+
 test('searches the live catalog without horizontal overflow across viewport widths', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('.')
