@@ -70,6 +70,30 @@ test('keyboard users can skip storefront navigation to the main content', async 
   await expect(page.locator('#main-content')).toBeFocused({ timeout: 5_000 })
 })
 
+test('keyboard navigation into and out of the store dashboard keeps focus discoverable', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('.')
+
+  const dashboardButton = page.getByRole('button', { name: 'Abrir painel da loja' })
+  await dashboardButton.focus()
+  await page.keyboard.press('Enter')
+
+  await expect(page.getByRole('heading', { name: 'Painel da loja' })).toBeVisible()
+  await expect(page.locator('#main-content')).toBeFocused({ timeout: 5_000 })
+  await expect(page.getByRole('textbox', { name: 'Loja' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'E-mail' })).toBeVisible()
+  await expect(page.getByLabel('Senha')).toBeVisible()
+
+  const backButton = page.getByRole('button', { name: 'Voltar à loja' })
+  await backButton.focus()
+  await page.keyboard.press('Enter')
+
+  await expect(
+    page.getByRole('heading', { name: 'Fresquinho na sua casa. Simples assim.' }),
+  ).toBeVisible()
+  await expect(page.locator('#main-content')).toBeFocused({ timeout: 5_000 })
+})
+
 test('searches the live catalog without horizontal overflow across viewport widths', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('.')
