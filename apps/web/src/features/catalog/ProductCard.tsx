@@ -30,7 +30,7 @@ export function ProductCard({
             loading="lazy"
             onError={() => setFailedImageUrl(product.imageUrl)}
             referrerPolicy="no-referrer"
-            src={product.imageUrl}
+            src={product.imageUrl ?? undefined}
           />
         ) : (
           <>
