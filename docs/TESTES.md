@@ -44,3 +44,9 @@ Registrar commit, versões efetivas, comando, código de saída, resumo e ambien
 - PR #65 adicionou um E2E para ativar o painel da loja e retornar à vitrine usando Enter, confirmar foco no conteúdo principal nas duas transições e verificar os nomes acessíveis dos campos Loja, E-mail e Senha.
 - A jornada foi reproduzida manualmente na demo publicada no Chromium. Após o merge `d02a430` e deploy Pages #74, a regressão pós-deploy #22 (`52364762077`) passou 15/15 testes em 41,2 s nos três motores configurados.
 - O cenário exercita apenas a tela de acesso não autenticada; não valida leitor de tela, autenticação, checkout ou PDV.
+
+## Responsividade do acesso ao painel — 2026-12-28
+
+- PR #67 adicionou verificação E2E dos campos Loja, E-mail e Senha da tela não autenticada do painel em 320, 360, 390, 768, 1280 e 2560 px. O teste confirma visibilidade, limites horizontais de cada campo e ausência de overflow horizontal do documento.
+- A jornada foi reproduzida manualmente na demo publicada nos seis breakpoints. Após o merge `7233883` e deploy Pages #76, a regressão pós-deploy #24 (`52366780552`) passou 18/18 em 48,2 s nos três motores configurados.
+- O resultado cobre somente esse estado da tela do painel; não atesta outras views, autenticação ou conformidade WCAG.
