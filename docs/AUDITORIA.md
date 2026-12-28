@@ -94,7 +94,8 @@ Cada item contém evidência, arquivos, impacto, dependências, proposta, aceite
 - **Dependências:** roteiro e ferramenta de auditoria; critérios WCAG alinhados ao escopo.
 - **Solução/status:** link para pular navegação nas views principais, estilo de foco global, `main` focável como destino e semântica/foco/scroll do diálogo da sacola reforçados. O teste cross-browser também capturou e corrigiu o link de salto sendo pulado no WebKit.
 - **Validação:** `npm ci`, lint, build e 62 testes unitários passaram localmente; teste E2E específico do link de salto passou em Chromium, Firefox e WebKit (3/3). A suíte E2E completa não foi validada localmente porque este checkout não tem `VITE_API_BASE_URL`; cenários existentes de catálogo precisam da API publicada.
-- **Pendente/aceite:** validar manualmente leitor de tela, contraste e breakpoints 320–2560 px; revisar demais fluxos de teclado e controles por view; relatar findings e não declarar conformidade WCAG sem auditoria completa. Testes locais não equivalem a certificação.
+- **Responsividade observada:** o fluxo real de busca do catálogo não apresentou overflow horizontal em 320, 360, 390, 768, 1280 e 2560 px nos três motores Chromium, Firefox e WebKit (18 combinações de viewport/motor, executadas contra a URL publicada). Isso não cobre todas as telas, estados ou critérios visuais do checklist.
+- **Pendente/aceite:** validar manualmente leitor de tela, contraste e responsividade visual nas demais telas/estados; revisar fluxos de teclado e controles por view; relatar findings e não declarar conformidade WCAG sem auditoria completa. Testes locais não equivalem a certificação.
 ### AUD-06 — Testes de implantação/migração e operação de demo (P2, não iniciado)
 
 - **Descrição/evidência:** container executa `php artisan migrate --force` na inicialização; Render Blueprint declara hook de bootstrap inicial. Esta auditoria não acessou configurações privadas, backups, alertas nem ambiente de staging.

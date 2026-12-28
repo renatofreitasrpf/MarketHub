@@ -41,7 +41,7 @@ test('keyboard users can skip storefront navigation to the main content', async 
   await expect(page.locator('#main-content')).toBeFocused({ timeout: 5_000 })
 })
 
-test('searches the live catalog without horizontal overflow on mobile', async ({ page }) => {
+test('searches the live catalog without horizontal overflow across viewport widths', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('.')
   await expect(page.getByRole('heading', { name: 'Fresquinho na sua casa. Simples assim.' })).toBeVisible()
@@ -50,10 +50,18 @@ test('searches the live catalog without horizontal overflow on mobile', async ({
   await search.fill('banana')
   await expect(page.getByRole('heading', { name: 'Banana prata' })).toBeVisible({ timeout: 90_000 })
 
-  const dimensions = await page.evaluate(() => ({
-    documentWidth: document.documentElement.scrollWidth,
-    viewportWidth: window.innerWidth,
-  }))
-  expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth)
+  for (const width of [320, 360, 390, 768, 1280, 2560]) {
+    await page.setViewportSize({ width, height: 900 })
+
+    const dimensions = await page.evaluate(() => ({
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: window.innerWidth,
+    }))
+
+    expect(
+      dimensions.documentWidth,
+      `document should not overflow horizontally at ${width}px`,
+    ).toBeLessThanOrEqual(dimensions.viewportWidth)
+  }
 })
 
