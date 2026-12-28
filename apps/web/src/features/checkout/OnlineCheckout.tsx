@@ -57,13 +57,14 @@ export function OnlineCheckout({
   const [addresses, setAddresses] = useState<CustomerAddress[]>([])
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null)
   const [addressMode, setAddressMode] = useState<AddressMode>('manual')
-  const [isLoadingAddresses, setIsLoadingAddresses] = useState(false)
+  const [addressesLoadedForToken, setAddressesLoadedForToken] = useState('')
   const [addressError, setAddressError] = useState('')
   const [couponCode, setCouponCode] = useState('')
   const [order, setOrder] = useState<OrderResponse['data'] | null>(null)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const orderRequest = useRef<{ fingerprint: string; key: string } | null>(null)
+  const isLoadingAddresses = Boolean(token) && addressesLoadedForToken !== token
 
   useEffect(() => {
     if (!token) {
@@ -71,8 +72,6 @@ export function OnlineCheckout({
     }
 
     let cancelled = false
-    setIsLoadingAddresses(true)
-    setAddressError('')
 
     requestJson<CustomerAddressesResponse>('/auth/addresses', { token })
       .then((response) => {
@@ -98,7 +97,7 @@ export function OnlineCheckout({
       })
       .finally(() => {
         if (!cancelled) {
-          setIsLoadingAddresses(false)
+          setAddressesLoadedForToken(token)
         }
       })
 
@@ -128,6 +127,7 @@ export function OnlineCheckout({
         },
       )
       setToken(result.access_token)
+      setAddressError('')
       setCustomerName(result.user.name)
       setPassword('')
       setPasswordConfirmation('')
