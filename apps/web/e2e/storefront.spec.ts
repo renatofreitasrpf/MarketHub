@@ -71,6 +71,20 @@ test('guest checkout requires sign-in and preserves the cart when returning', as
   await expect(page.getByText('Entre ou crie uma conta para confirmar seu pedido com segurança.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirmar pedido' })).toHaveCount(0)
 
+  for (const width of [305, 320, 360, 390, 768]) {
+    await page.setViewportSize({ width, height: 844 })
+
+    const dimensions = await page.evaluate(() => ({
+      documentWidth: document.documentElement.scrollWidth,
+      contentWidth: document.documentElement.clientWidth,
+    }))
+
+    expect(
+      dimensions.documentWidth,
+      `guest checkout should not overflow horizontally at ${width}px`,
+    ).toBeLessThanOrEqual(dimensions.contentWidth)
+  }
+
   await page.getByRole('button', { name: 'Voltar à sacola' }).click()
   await expect(cart).toBeVisible()
   await expect(cart.getByText('Banana prata')).toBeVisible()
