@@ -52,6 +52,23 @@ class CatalogTest extends TestCase
             ->assertJsonPath('data.0.category.slug', 'produce');
     }
 
+    public function test_pagination_links_preserve_https_when_behind_a_tls_terminating_proxy(): void
+    {
+        $store = $this->createStore('central');
+        $category = $this->createCategory('produce');
+        $firstProduct = $this->createProduct($category, 'BAN-0001', 'Banana prata', 'banana-prata');
+        $secondProduct = $this->createProduct($category, 'BAN-0002', 'Banana nanica', 'banana-nanica');
+        $this->createOffer($store, $firstProduct);
+        $this->createOffer($store, $secondProduct);
+
+        $response = $this->withServerVariables(['HTTP_X_FORWARDED_PROTO' => 'https'])
+            ->getJson('/api/v1/stores/central/products?per_page=1')
+            ->assertOk();
+
+        $this->assertStringStartsWith('https://', $response->json('links.first'));
+        $this->assertStringStartsWith('https://', $response->json('links.next'));
+    }
+
     public function test_only_categories_with_active_store_listings_are_public(): void
     {
         $store = $this->createStore('central');
