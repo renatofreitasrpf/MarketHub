@@ -54,6 +54,29 @@ test('loads the live catalog and keeps cart dialog keyboard-accessible', async (
 
 })
 
+test('guest checkout requires sign-in and preserves the cart when returning', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('.')
+
+  const product = page.getByRole('heading', { name: 'Banana prata' })
+  await expect(product).toBeVisible({ timeout: 90_000 })
+  await page.getByRole('button', { name: 'Adicionar Banana prata ao carrinho' }).click()
+  await page.getByRole('button', { name: 'Abrir carrinho. 1 produto' }).click()
+
+  const cart = page.getByRole('dialog', { name: 'Sua sacola' })
+  await expect(cart).toBeVisible()
+  await cart.getByRole('button', { name: 'Finalizar pedido' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Acesse sua conta' })).toBeVisible()
+  await expect(page.getByText('Entre ou crie uma conta para confirmar seu pedido com segurança.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirmar pedido' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Voltar à sacola' }).click()
+  await expect(cart).toBeVisible()
+  await expect(cart.getByText('Banana prata')).toBeVisible()
+  await expect(cart.getByText('1 item selecionado')).toBeVisible()
+})
+
 test('keyboard users can skip storefront navigation to the main content', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('.')
