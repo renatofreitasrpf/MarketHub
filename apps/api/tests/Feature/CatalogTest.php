@@ -49,7 +49,8 @@ class CatalogTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('meta.total', 2)
             ->assertJsonPath('meta.per_page', 1)
-            ->assertJsonPath('data.0.category.slug', 'produce');
+            ->assertJsonPath('data.0.category.slug', 'produce')
+            ->assertJsonPath('data.0.category.is_active', true);
     }
 
     public function test_pagination_links_preserve_https_when_behind_a_tls_terminating_proxy(): void
@@ -112,7 +113,8 @@ class CatalogTest extends TestCase
 
         $this->getJson('/api/v1/stores/central/products/banana-prata')
             ->assertOk()
-            ->assertJsonPath('data.price', '6.99');
+            ->assertJsonPath('data.price', '6.99')
+            ->assertJsonPath('data.category.is_active', true);
 
         $this->getJson('/api/v1/stores/central/products/abacate-hass')
             ->assertNotFound();

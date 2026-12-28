@@ -26,7 +26,7 @@ class CatalogProductController extends Controller
         $products = Product::query()
             ->listedAt($store)
             ->with([
-                'category:id,name,slug',
+                'category:id,name,slug,is_active',
                 'storeProducts' => fn (HasMany $offers) => $offers
                     ->where('store_products.store_id', $store->id)
                     ->where('store_products.is_active', true),
@@ -60,7 +60,7 @@ class CatalogProductController extends Controller
         $product = Product::query()
             ->listedAt($store)
             ->with([
-                'category:id,name,slug',
+                'category:id,name,slug,is_active',
                 'storeProducts' => fn (HasMany $offers) => $offers
                     ->where('store_products.store_id', $store->id)
                     ->where('store_products.is_active', true),
